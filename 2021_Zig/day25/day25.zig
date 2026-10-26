@@ -135,7 +135,7 @@ fn part1(input: State) usize {
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     const state = parse(input, allocator);
     defer allocator.free(state.across);
     defer allocator.free(state.down);

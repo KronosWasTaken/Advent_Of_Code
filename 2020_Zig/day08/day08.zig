@@ -38,7 +38,7 @@ fn execute(program: []const Instr, start_pc: i32, start_acc: i32, stamps: []u32,
 }
 
 fn solve(input: []const u8) Result {
-    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
     defer arena.deinit();
 
     var program = std.ArrayListUnmanaged(Instr){};

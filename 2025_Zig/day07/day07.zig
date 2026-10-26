@@ -3,7 +3,7 @@ const std = @import("std");
 const Result = struct { p1: u64, p2: u64 };
 
 pub fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     var lines = std.ArrayListUnmanaged([]const u8){};
     defer lines.deinit(allocator);
 

@@ -25,7 +25,7 @@ fn countLines(input: []const u8) usize {
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     const line_count = countLines(input);
     const lines = allocator.alloc([4]i32, line_count) catch unreachable;
     defer allocator.free(lines);

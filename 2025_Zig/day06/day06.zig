@@ -10,7 +10,7 @@ const Grid = struct {
 
 pub fn solve(input: []const u8) Result {
     const grid = parseGrid(input);
-    defer std.heap.page_allocator.free(grid.data);
+    defer std.heap.c_allocator.free(grid.data);
 
     const bottom = grid.height - 1;
     var right = grid.width;
@@ -55,7 +55,7 @@ pub fn solve(input: []const u8) Result {
 }
 
 fn parseGrid(input: []const u8) Grid {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     var lines = std.ArrayListUnmanaged([]const u8){};
     defer lines.deinit(allocator);
 

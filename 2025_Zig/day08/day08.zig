@@ -36,7 +36,7 @@ const Task = struct {
 };
 
 pub fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     const parsed = parse(allocator, input);
     defer {
         for (parsed.buckets) |*bucket| bucket.deinit(allocator);
@@ -136,7 +136,7 @@ fn workerMain(task: *const Task, worker: *WorkerBuckets) void {
             const distance: u32 = @intCast(dx * dx + dy * dy + dz * dz);
             const index = @as(usize, distance / SIZE);
             if (index < BUCKETS) {
-                worker.buckets[index].append(std.heap.page_allocator, .{ .i = @intCast(left), .j = @intCast(right), .dist = distance }) catch unreachable;
+                worker.buckets[index].append(std.heap.c_allocator, .{ .i = @intCast(left), .j = @intCast(right), .dist = distance }) catch unreachable;
             }
         }
     }
@@ -150,7 +150,7 @@ fn part1(input: *const Input, limit: usize) usize {
     const boxes = input.boxes;
     const buckets = input.buckets;
     const nodes = initNodes(boxes.len);
-    defer std.heap.page_allocator.free(nodes);
+    defer std.heap.c_allocator.free(nodes);
 
     var taken: usize = 0;
     for (buckets) |bucket| {
@@ -186,7 +186,7 @@ fn part2(input: *const Input) usize {
     const boxes = input.boxes;
     const buckets = input.buckets;
     const nodes = initNodes(boxes.len);
-    defer std.heap.page_allocator.free(nodes);
+    defer std.heap.c_allocator.free(nodes);
 
     for (buckets) |bucket| {
         for (bucket.items) |pair| {
@@ -200,7 +200,7 @@ fn part2(input: *const Input) usize {
 }
 
 fn initNodes(count: usize) []Node {
-    const nodes = std.heap.page_allocator.alloc(Node, count) catch unreachable;
+    const nodes = std.heap.c_allocator.alloc(Node, count) catch unreachable;
     var i: usize = 0;
     while (i < count) : (i += 1) {
         nodes[i] = .{ .parent = i, .size = 1 };

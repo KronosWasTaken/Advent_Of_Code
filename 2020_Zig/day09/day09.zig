@@ -22,7 +22,7 @@ fn parseNumbers(allocator: std.mem.Allocator, input: []const u8) ![]u64 {
 }
 
 fn solve(input: []const u8) Result {
-    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
     defer arena.deinit();
     const numbers = parseNumbers(arena.allocator(), input) catch unreachable;
 

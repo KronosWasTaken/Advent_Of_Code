@@ -239,7 +239,7 @@ fn part2(inputs: []const Input, size: i32, allocator: std.mem.Allocator) u64 {
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     const inputs = parse(input, allocator) catch unreachable;
     defer allocator.free(inputs);
     return .{ .p1 = part1(inputs, 2_000_000, allocator), .p2 = part2(inputs, 4_000_000, allocator) };

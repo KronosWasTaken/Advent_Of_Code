@@ -70,7 +70,7 @@ fn parse(input: []const u8, alloc: std.mem.Allocator) [4]u32 {
 }
 
 pub fn solve(input: []const u8) Result {
-    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
     defer arena.deinit();
     const alloc = arena.allocator();
     const numbers = parse(input, alloc);

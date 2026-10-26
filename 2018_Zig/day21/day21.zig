@@ -18,7 +18,7 @@ fn step(seed: u64, hash: u64) u64 {
 fn solve(input: []const u8) Result {
     
     var nums = std.ArrayList(u64){};
-    defer nums.deinit(std.heap.page_allocator);
+    defer nums.deinit(std.heap.c_allocator);
     
     var i: usize = 0;
     while (i < input.len) {
@@ -28,7 +28,7 @@ fn solve(input: []const u8) Result {
                 n = n * 10 + (input[i] - '0');
                 i += 1;
             }
-            nums.append(std.heap.page_allocator, n) catch unreachable;
+            nums.append(std.heap.c_allocator, n) catch unreachable;
         } else {
             i += 1;
         }
@@ -40,7 +40,7 @@ fn solve(input: []const u8) Result {
     const part1 = step(seed, 0);
     
     
-    var seen = std.AutoHashMap(u64, void).init(std.heap.page_allocator);
+    var seen = std.AutoHashMap(u64, void).init(std.heap.c_allocator);
     defer seen.deinit();
     
     var prev: u64 = 0;

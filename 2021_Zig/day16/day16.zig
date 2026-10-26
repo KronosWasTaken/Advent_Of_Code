@@ -123,7 +123,7 @@ fn eval(packet: Packet) u64 {
 }
 
 fn solve(input: []const u8) Result {
-    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
 

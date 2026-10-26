@@ -29,7 +29,7 @@ const Candidate = struct {
 
 pub fn solve(input: []const u8) Result {
     const tiles = parseTiles(input);
-    defer std.heap.page_allocator.free(tiles);
+    defer std.heap.c_allocator.free(tiles);
 
     const p1 = part1(tiles);
     const p2 = part2(tiles);
@@ -37,7 +37,7 @@ pub fn solve(input: []const u8) Result {
 }
 
 fn parseTiles(input: []const u8) []Tile {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     var list = std.ArrayListUnmanaged(Tile){};
     var i: usize = 0;
     while (i < input.len) {
@@ -79,7 +79,7 @@ fn diff(a: u64, b: u64) u64 {
 }
 
 fn part2(tiles_input: []const Tile) u64 {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     var tiles = std.ArrayListUnmanaged(Tile){};
     defer tiles.deinit(allocator);
     tiles.appendSlice(allocator, tiles_input) catch unreachable;
@@ -143,7 +143,7 @@ fn toggleEdge(list: *std.ArrayListUnmanaged(u64), value: u64) void {
     var i: usize = 0;
     while (i < list.items.len and list.items[i] < value) : (i += 1) {}
     if (i == list.items.len or list.items[i] != value) {
-        list.insert(std.heap.page_allocator, i, value) catch unreachable;
+        list.insert(std.heap.c_allocator, i, value) catch unreachable;
     } else {
         _ = list.orderedRemove(i);
     }
@@ -153,7 +153,7 @@ fn updateIntervals(edges: []const u64, intervals: *std.ArrayListUnmanaged(Interv
     intervals.clearRetainingCapacity();
     var i: usize = 0;
     while (i + 1 < edges.len) : (i += 2) {
-        intervals.append(std.heap.page_allocator, .{ .l = edges[i], .r = edges[i + 1] }) catch unreachable;
+        intervals.append(std.heap.c_allocator, .{ .l = edges[i], .r = edges[i + 1] }) catch unreachable;
     }
 }
 

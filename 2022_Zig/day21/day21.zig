@@ -128,7 +128,7 @@ fn inverse(input: *const Input, index: usize, value: i64) i64 {
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     var parsed = parse(input, allocator) catch unreachable;
     defer {
         allocator.free(parsed.monkeys);

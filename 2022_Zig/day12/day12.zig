@@ -130,7 +130,7 @@ fn bfs(grid: Grid, start: Point, allocator: std.mem.Allocator) Result {
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     const parsed = parse(input, allocator) catch unreachable;
     defer allocator.free(parsed.grid.data);
     return bfs(parsed.grid, parsed.start, allocator);

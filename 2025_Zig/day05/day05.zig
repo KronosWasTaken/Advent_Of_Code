@@ -11,14 +11,14 @@ const Input = struct {
 
 pub fn solve(input: []const u8) Result {
     var parsed = parse(input);
-    defer std.heap.page_allocator.free(parsed.ranges);
-    defer std.heap.page_allocator.free(parsed.ids);
+    defer std.heap.c_allocator.free(parsed.ranges);
+    defer std.heap.c_allocator.free(parsed.ids);
 
     return .{ .p1 = part1(&parsed), .p2 = part2(&parsed) };
 }
 
 fn parse(input: []const u8) Input {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     var split = std.mem.indexOf(u8, input, "\r\n\r\n");
     var sep_len: usize = 4;
     if (split == null) {

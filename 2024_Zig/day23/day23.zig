@@ -14,7 +14,7 @@ fn toChar(value: usize) u8 {
 }
 
 fn solve(input: []const u8) !Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     var nodes = std.AutoHashMap(usize, std.ArrayListUnmanaged(usize)).init(allocator);
     defer {
         var it = nodes.valueIterator();

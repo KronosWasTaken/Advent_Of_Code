@@ -9,6 +9,7 @@ $us = "${mu}s"
 $legacyUs = "$([char]0x00CE)$([char]0x00BC)s"
 
 $currentDir = Get-Location
+$exeExt = if ($env:OS -eq 'Windows_NT') { ".exe" } else { "" }
 $year = (Split-Path -Leaf $currentDir) -replace '_Zig', ''
 $benchPath = Join-Path $currentDir "benchmark.md"
 
@@ -50,7 +51,7 @@ function Get-DayInfo($d) {
             )
             foreach ($src in $srcFiles) {
                 if (Test-Path $src) {
-                    $exe = Join-Path $folderPath "$c.exe"
+                    $exe = Join-Path $folderPath "$c$exeExt"
                     return [PSCustomObject]@{
                         Folder  = $folderPath
                         SrcFile = $src
@@ -96,7 +97,8 @@ foreach ($d in $daysToRun) {
 
     if ($needsBuild) {
         Write-Host "Compiling Day $d ($($info.SrcFile))..." -ForegroundColor Cyan
-        $buildArgs = @("build-exe", "-O", "ReleaseFast", $info.SrcFile, "-femit-bin=$($info.ExeFile)")
+        # Link libc: days using std.heap.c_allocator need it.
+        $buildArgs = @("build-exe", "-O", "ReleaseFast", "-lc", $info.SrcFile, "-femit-bin=$($info.ExeFile)")
         $buildProcess = Start-Process -FilePath $zig -ArgumentList $buildArgs -WorkingDirectory $info.Folder -NoNewWindow -Wait -PassThru
         if ($buildProcess.ExitCode -ne 0) {
             Write-Host "Error compiling Day ${d}" -ForegroundColor Red

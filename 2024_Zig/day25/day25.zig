@@ -6,7 +6,7 @@ const Result = struct {
 };
 
 fn solve(input: []const u8) !Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     var locks = std.ArrayListUnmanaged(u32){};
     defer locks.deinit(allocator);
     var keys = std.ArrayListUnmanaged(u32){};

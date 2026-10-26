@@ -17,7 +17,7 @@ const Input = struct {
 };
 
 pub fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     var parsed = parse(input, allocator);
     defer parsed.todo.deinit(allocator);
     defer allocator.free(parsed.padded);

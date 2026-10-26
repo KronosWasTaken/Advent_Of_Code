@@ -65,16 +65,16 @@ pub fn solve(input: []const u8) Result {
 
     var times: std.ArrayListUnmanaged(u128) = .{};
     var dists: std.ArrayListUnmanaged(u128) = .{};
-    defer times.deinit(std.heap.page_allocator);
-    defer dists.deinit(std.heap.page_allocator);
+    defer times.deinit(std.heap.c_allocator);
+    defer dists.deinit(std.heap.c_allocator);
 
     var idx: usize = 0;
     while (nextNumber(line1, &idx)) |value| {
-        times.append(std.heap.page_allocator, value) catch return .{ .p1 = 0, .p2 = 0 };
+        times.append(std.heap.c_allocator, value) catch return .{ .p1 = 0, .p2 = 0 };
     }
     idx = 0;
     while (nextNumber(line2, &idx)) |value| {
-        dists.append(std.heap.page_allocator, value) catch return .{ .p1 = 0, .p2 = 0 };
+        dists.append(std.heap.c_allocator, value) catch return .{ .p1 = 0, .p2 = 0 };
     }
 
     var p1: u128 = 1;

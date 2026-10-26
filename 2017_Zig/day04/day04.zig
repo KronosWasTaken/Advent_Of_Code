@@ -3,9 +3,9 @@ const Result = struct { p1: usize, p2: usize };
 fn solve(input: []const u8) Result {
     var p1: usize = 0;
     var p2: usize = 0;
-    var set1 = std.StringHashMap(void).init(std.heap.page_allocator);
+    var set1 = std.StringHashMap(void).init(std.heap.c_allocator);
     defer set1.deinit();
-    var set2 = std.AutoHashMap([32]u8, void).init(std.heap.page_allocator);
+    var set2 = std.AutoHashMap([32]u8, void).init(std.heap.c_allocator);
     defer set2.deinit();
     var lines = std.mem.tokenizeAny(u8, input, "\r\n");
     while (lines.next()) |line| {

@@ -30,7 +30,7 @@ fn findSeparator(input: []const u8) struct { pos: usize, len: usize } {
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
 
     const sep = findSeparator(input);
     const points_section = input[0..sep.pos];

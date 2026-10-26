@@ -38,7 +38,7 @@ fn threeByThreePermutations(a_orig: [9]u8) [8]usize {
     return indices;
 }
 fn solve(input: []const u8) Result {
-    const gpa = std.heap.page_allocator;
+    const gpa = std.heap.c_allocator;
     var pattern_lookup = [_]usize{0} ** 16;
     var two_to_three = [_][9]u8{[_]u8{0} ** 9} ** 16;
     var three_to_four = [_][16]u8{[_]u8{0} ** 16} ** 512;

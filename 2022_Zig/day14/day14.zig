@@ -112,11 +112,11 @@ fn parse(input: []const u8, allocator: std.mem.Allocator) !Cave {
 
 fn simulate(input: Cave, floor: Kind) u32 {
     var cave = input;
-    defer std.heap.page_allocator.free(cave.kind);
+    defer std.heap.c_allocator.free(cave.kind);
     var count: u32 = 0;
     const max_stack = cave.kind.len;
-    var stack = std.heap.page_allocator.alloc(usize, max_stack) catch unreachable;
-    defer std.heap.page_allocator.free(stack);
+    var stack = std.heap.c_allocator.alloc(usize, max_stack) catch unreachable;
+    defer std.heap.c_allocator.free(stack);
     var stack_len: usize = 0;
     stack[stack_len] = cave.height;
     stack_len += 1;
@@ -160,7 +160,7 @@ fn cloneCave(cave: Cave, allocator: std.mem.Allocator) Cave {
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     const cave = parse(input, allocator) catch unreachable;
     defer allocator.free(cave.kind);
 

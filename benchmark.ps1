@@ -27,7 +27,7 @@ if (-not $SummaryOnly) {
             try {
                 $childArgs = @{ Day = $Day }
                 if ($ForceRebuild) { $childArgs.ForceRebuild = $true }
-                & ".\benchmark.ps1" @childArgs
+                & "./benchmark.ps1" @childArgs
             } finally {
                 Pop-Location
             }
@@ -45,7 +45,7 @@ $yearTotals = @{}
 $grandTotalUs = 0.0
 
 foreach ($y in $years) {
-    $benchPath = Join-Path $rootDir "${y}_Zig\benchmark.md"
+    $benchPath = Join-Path (Join-Path $rootDir "${y}_Zig") "benchmark.md"
     $totalUs = 0.0
     if (Test-Path $benchPath) {
         $content = [System.IO.File]::ReadAllText($benchPath, [System.Text.Encoding]::UTF8)

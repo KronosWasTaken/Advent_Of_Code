@@ -9,6 +9,7 @@ $us = "${mu}s"
 $legacyUs = "$([char]0x00CE)$([char]0x00BC)s"
 
 $currentDir = Get-Location
+$exeExt = if ($env:OS -eq 'Windows_NT') { ".exe" } else { "" }
 $year = (Split-Path -Leaf $currentDir) -replace '_Zig', ''
 $benchPath = Join-Path $currentDir "benchmark.md"
 
@@ -58,7 +59,7 @@ function Get-DayInfo($d) {
             )
             foreach ($src in $srcFiles) {
                 if (Test-Path $src) {
-                    $exe = Join-Path $folderPath "$c.exe"
+                    $exe = Join-Path $folderPath "$c$exeExt"
                     return [PSCustomObject]@{
                         Folder  = $folderPath
                         SrcFile = $src
@@ -105,6 +106,8 @@ foreach ($d in $daysToRun) {
     if ($needsBuild) {
         $exeBase = [System.IO.Path]::GetFileNameWithoutExtension($info.ExeFile)
         $buildArgs = @("build-exe", "-O", "ReleaseFast", "-mcpu=native", $info.SrcFile, "--name", $exeBase)
+        # Link libc: days using std.heap.c_allocator need it, and it makes std.DynLib use dlopen (Day 04 GPU on Linux).
+        $buildArgs += "-lc"
         $buildProcess = Start-Process -FilePath $zig -ArgumentList $buildArgs -WorkingDirectory $info.Folder -NoNewWindow -Wait -PassThru
         if ($buildProcess.ExitCode -ne 0) {
             Write-Host "Error compiling Day ${d}" -ForegroundColor Red
@@ -173,9 +176,9 @@ $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 Write-Host "`n[$year Benchmark Updated] Total: $($total.ToString('F2')) $us ($(($total / 1000.0).ToString('F2')) ms)" -ForegroundColor Cyan
 
 # CPU reference for Day 04: timed for comparison only and never added to the total above.
-$cpuSrc = Join-Path $currentDir "Day04\day04_cpu.zig"
+$cpuSrc = Join-Path (Join-Path $currentDir "Day04") "day04_cpu.zig"
 if (Test-Path $cpuSrc) {
-    $cpuExe = Join-Path $currentDir "Day04\day04_cpu.exe"
+    $cpuExe = Join-Path (Join-Path $currentDir "Day04") "day04_cpu$exeExt"
     & $zig build-exe -O ReleaseFast -mcpu=native $cpuSrc --name day04_cpu "-femit-bin=$cpuExe" | Out-Null
     Push-Location (Join-Path $currentDir "Day04")
     $cpuTimes = @()

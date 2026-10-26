@@ -7,8 +7,8 @@ const Graph = [][]usize;
 pub fn solve(input: []const u8) Result {
     const graph = parse(input);
     defer {
-        for (graph) |row| std.heap.page_allocator.free(row);
-        std.heap.page_allocator.free(graph);
+        for (graph) |row| std.heap.c_allocator.free(row);
+        std.heap.c_allocator.free(graph);
     }
 
     const p1 = paths(graph, "you", "out");
@@ -21,7 +21,7 @@ pub fn solve(input: []const u8) Result {
 
 fn parse(input: []const u8) Graph {
     @setRuntimeSafety(false);
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     const count: usize = 26 * 26 * 26;
     var graph = allocator.alloc([]usize, count) catch unreachable;
     for (graph) |*row| row.* = &[_]usize{};
@@ -53,8 +53,8 @@ fn parse(input: []const u8) Graph {
 
 fn paths(graph: Graph, from: []const u8, to: []const u8) u64 {
     @setRuntimeSafety(false);
-    const cache = std.heap.page_allocator.alloc(u64, graph.len) catch unreachable;
-    defer std.heap.page_allocator.free(cache);
+    const cache = std.heap.c_allocator.alloc(u64, graph.len) catch unreachable;
+    defer std.heap.c_allocator.free(cache);
     @memset(cache, std.math.maxInt(u64));
     const start = (26 * (26 * @as(usize, from[0] - 'a') + @as(usize, from[1] - 'a')) + @as(usize, from[2] - 'a'));
     const end = (26 * (26 * @as(usize, to[0] - 'a') + @as(usize, to[1] - 'a')) + @as(usize, to[2] - 'a'));

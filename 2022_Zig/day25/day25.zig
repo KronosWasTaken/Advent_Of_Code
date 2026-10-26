@@ -50,7 +50,7 @@ fn toSnafu(n: i64, allocator: std.mem.Allocator) []u8 {
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     var sum: i64 = 0;
 
     var start: usize = 0;

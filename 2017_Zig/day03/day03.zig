@@ -12,7 +12,7 @@ fn solve(input: []const u8) Result {
         const center = c / 2;
         break :blk if (diff > center) diff - center else center - diff;
     };
-    var map = std.AutoHashMap(Point, u32).init(std.heap.page_allocator);
+    var map = std.AutoHashMap(Point, u32).init(std.heap.c_allocator);
     defer map.deinit();
     map.put(.{ .x = 0, .y = 0 }, 1) catch unreachable;
     var pos = Point{ .x = 1, .y = 0 };

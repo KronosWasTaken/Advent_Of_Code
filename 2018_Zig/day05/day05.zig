@@ -31,7 +31,7 @@ fn collapse(polymer: []const u8, ignore: u8, allocator: std.mem.Allocator) []con
 }
 
 fn solve(input: []const u8) Result {
-    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
     

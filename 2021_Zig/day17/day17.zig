@@ -51,11 +51,11 @@ fn solve(input: []const u8) Result {
     const max_t = @as(usize, @intCast(1 - 2 * bottom));
     var new = std.ArrayListUnmanaged(usize){};
     var cont = std.ArrayListUnmanaged(usize){};
-    defer new.deinit(std.heap.page_allocator);
-    defer cont.deinit(std.heap.page_allocator);
+    defer new.deinit(std.heap.c_allocator);
+    defer cont.deinit(std.heap.c_allocator);
 
-    new.ensureTotalCapacity(std.heap.page_allocator, max_t) catch unreachable;
-    cont.ensureTotalCapacity(std.heap.page_allocator, max_t) catch unreachable;
+    new.ensureTotalCapacity(std.heap.c_allocator, max_t) catch unreachable;
+    cont.ensureTotalCapacity(std.heap.c_allocator, max_t) catch unreachable;
     new.items.len = max_t;
     cont.items.len = max_t;
     @memset(new.items, 0);

@@ -3,7 +3,7 @@ const std = @import("std");
 const Result = struct { p1: [9:0]u8, p2: i32 };
 
 fn solve(input: []const u8) Result {
-    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
 

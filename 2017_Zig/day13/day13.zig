@@ -14,7 +14,7 @@ fn lcm(a: u32, b: u32) u32 {
     return (a * b) / gcd(a, b);
 }
 fn solve(input: []const u8) Result {
-    const gpa = std.heap.page_allocator;
+    const gpa = std.heap.c_allocator;
     var layers: std.ArrayList([2]u32) = .{};
     defer layers.deinit(gpa);
     var lines = std.mem.tokenizeAny(u8, input, "\r\n");

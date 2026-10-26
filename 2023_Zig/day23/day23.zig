@@ -248,7 +248,7 @@ fn graphToGrid(graph: *Graph, alloc: std.mem.Allocator) Input {
 
 fn dfs(result: *std.ArrayListUnmanaged(Neighbor), previous: Row, current: Row, start: usize, gap: bool, horizontal: u32, vertical: u32) void {
     if (start == 6) {
-        result.append(std.heap.page_allocator, .{ .row = current, .gap = gap, .horizontal = horizontal, .vertical = vertical }) catch {};
+        result.append(std.heap.c_allocator, .{ .row = current, .gap = gap, .horizontal = horizontal, .vertical = vertical }) catch {};
         return;
     }
 
@@ -351,34 +351,34 @@ fn part2(input: Input) u32 {
     const end: Row = .{ 0, 0, 0, 0, 0, 'S', 0, 0 };
 
     var todo = std.ArrayListUnmanaged(Row){};
-    defer todo.deinit(std.heap.page_allocator);
-    var seen = std.AutoHashMap(Row, void).init(std.heap.page_allocator);
+    defer todo.deinit(std.heap.c_allocator);
+    var seen = std.AutoHashMap(Row, void).init(std.heap.c_allocator);
     defer seen.deinit();
-    var graph = std.AutoHashMap(Row, []Neighbor).init(std.heap.page_allocator);
+    var graph = std.AutoHashMap(Row, []Neighbor).init(std.heap.c_allocator);
     defer graph.deinit();
 
-    todo.append(std.heap.page_allocator, start) catch {};
+    todo.append(std.heap.c_allocator, start) catch {};
     seen.put(start, {}) catch {};
 
     var head: usize = 0;
     while (head < todo.items.len) : (head += 1) {
         const row = todo.items[head];
         var neighbors = std.ArrayListUnmanaged(Neighbor){};
-        defer neighbors.deinit(std.heap.page_allocator);
+        defer neighbors.deinit(std.heap.c_allocator);
         dfs(&neighbors, row, .{ 0, 0, 0, 0, 0, 0, 0, 0 }, 0, false, 0, 0);
 
         for (neighbors.items) |item| {
             if (!seen.contains(item.row)) {
                 seen.put(item.row, {}) catch {};
-                todo.append(std.heap.page_allocator, item.row) catch {};
+                todo.append(std.heap.c_allocator, item.row) catch {};
             }
         }
 
-        graph.put(row, std.heap.page_allocator.dupe(Neighbor, neighbors.items) catch neighbors.items) catch {};
+        graph.put(row, std.heap.c_allocator.dupe(Neighbor, neighbors.items) catch neighbors.items) catch {};
     }
 
-    var current = std.AutoHashMap(RowKey, u32).init(std.heap.page_allocator);
-    var next = std.AutoHashMap(RowKey, u32).init(std.heap.page_allocator);
+    var current = std.AutoHashMap(RowKey, u32).init(std.heap.c_allocator);
+    var next = std.AutoHashMap(RowKey, u32).init(std.heap.c_allocator);
     defer current.deinit();
     defer next.deinit();
     current.put(.{ .row = start, .gap = false }, 0) catch {};
@@ -411,7 +411,7 @@ fn part2(input: Input) u32 {
 }
 
 pub fn solve(input: []const u8) Result {
-    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
     defer arena.deinit();
     const alloc = arena.allocator();
     var graph = compress(input, alloc) catch return .{ .p1 = 0, .p2 = 0 };

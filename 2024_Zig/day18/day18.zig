@@ -170,7 +170,7 @@ pub fn main() !void {
     const input = @embedFile("input.txt");
     var timer = try std.time.Timer.start();
     const start = timer.read();
-    const result = try solve(input, std.heap.page_allocator);
+    const result = try solve(input, std.heap.c_allocator);
     const elapsed_ns = timer.read() - start;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});

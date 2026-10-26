@@ -27,7 +27,7 @@ fn reflect(rows: []const u32, cols: []const u32, target: u32) u64 {
 }
 
 pub fn solve(input: []const u8) Result {
-    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
     defer arena.deinit();
     const alloc = arena.allocator();
 

@@ -1,7 +1,7 @@
 const std = @import("std");
 const Result = struct { p1: i32, p2: i32 };
 fn solve(input: []const u8) Result {
-    var registers = std.StringHashMap(i32).init(std.heap.page_allocator);
+    var registers = std.StringHashMap(i32).init(std.heap.c_allocator);
     defer registers.deinit();
     var p2: i32 = 0;
     var lines = std.mem.tokenizeAny(u8, input, "\r\n");

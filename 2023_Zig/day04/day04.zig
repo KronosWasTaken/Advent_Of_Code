@@ -21,7 +21,7 @@ fn nextNumber(line: []const u8, idx: *usize) ?usize {
 }
 
 pub fn solve(input: []const u8) Result {
-    var allocator = std.heap.page_allocator;
+    var allocator = std.heap.c_allocator;
     var wins = std.ArrayListUnmanaged(usize){};
     defer wins.deinit(allocator);
 

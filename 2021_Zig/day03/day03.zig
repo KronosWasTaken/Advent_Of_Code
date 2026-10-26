@@ -67,7 +67,7 @@ fn collectLines(input: []const u8, allocator: std.mem.Allocator) []const []const
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     const lines = collectLines(input, allocator);
     defer allocator.free(lines);
 

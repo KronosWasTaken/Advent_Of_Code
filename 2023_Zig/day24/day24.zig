@@ -41,7 +41,7 @@ const RANGE_MAX: i64 = 400_000_000_000_000;
 
 pub fn solve(input: []const u8) Result {
     var numbers = std.ArrayListUnmanaged([6]i64){};
-    defer numbers.deinit(std.heap.page_allocator);
+    defer numbers.deinit(std.heap.c_allocator);
     var it = std.mem.tokenizeAny(u8, input, "\r\n,@ ");
     var buf: [6]i64 = undefined;
     var idx: usize = 0;
@@ -58,7 +58,7 @@ pub fn solve(input: []const u8) Result {
         idx += 1;
         if (idx == 6) {
             idx = 0;
-            numbers.append(std.heap.page_allocator, buf) catch return .{ .p1 = 0, .p2 = 0 };
+            numbers.append(std.heap.c_allocator, buf) catch return .{ .p1 = 0, .p2 = 0 };
         }
     }
 

@@ -256,7 +256,7 @@ fn solve(input: []const u8, allocator: std.mem.Allocator) !Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
     defer arena.deinit();
 
     var timer = try std.time.Timer.start();

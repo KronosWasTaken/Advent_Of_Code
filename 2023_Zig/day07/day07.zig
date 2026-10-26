@@ -62,9 +62,9 @@ const KeyBid = struct { key: u64, bid: u64 };
 
 fn solveWithJ(input: []const Hand, j: u8) u64 {
     var list: std.ArrayListUnmanaged(KeyBid) = .{};
-    defer list.deinit(std.heap.page_allocator);
+    defer list.deinit(std.heap.c_allocator);
     for (input) |hand| {
-        list.append(std.heap.page_allocator, .{ .key = handKey(hand.cards, j), .bid = hand.bid }) catch return 0;
+        list.append(std.heap.c_allocator, .{ .key = handKey(hand.cards, j), .bid = hand.bid }) catch return 0;
     }
     std.mem.sort(KeyBid, list.items, {}, struct {
         fn lessThan(_: void, a: KeyBid, b: KeyBid) bool {
@@ -80,7 +80,7 @@ fn solveWithJ(input: []const Hand, j: u8) u64 {
 }
 
 pub fn solve(input: []const u8) Result {
-    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
     defer arena.deinit();
     const alloc = arena.allocator();
     const hands = parseInput(alloc, input) catch return .{ .p1 = 0, .p2 = 0 };

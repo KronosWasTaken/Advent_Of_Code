@@ -35,8 +35,8 @@ fn parseLine(line: []const u8) ParsedLine {
     const lights_mask = parseLights(lights_str);
     const buttons = parseButtons(buttons_str);
     const joltages = parseJoltages(joltages_str);
-    defer std.heap.page_allocator.free(buttons);
-    defer std.heap.page_allocator.free(joltages);
+    defer std.heap.c_allocator.free(buttons);
+    defer std.heap.c_allocator.free(joltages);
 
     return .{
         .part1 = configureLights(lights_mask, buttons),
@@ -54,7 +54,7 @@ fn parseLights(lights_str: []const u8) u16 {
 }
 
 fn parseButtons(buttons_str: []const u8) []u16 {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     var buttons = std.ArrayListUnmanaged(u16){};
 
     var iter = std.mem.splitSequence(u8, buttons_str, ") (");
@@ -73,7 +73,7 @@ fn parseButtons(buttons_str: []const u8) []u16 {
 }
 
 fn parseJoltages(joltages_str: []const u8) []i32 {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     var joltages = std.ArrayListUnmanaged(i32){};
 
     var nums = std.mem.tokenizeScalar(u8, joltages_str, ',');
@@ -119,8 +119,8 @@ fn configureJoltages(buttons: []const u16, joltages: []const i32) i32 {
     const cols = buttons.len + 1;
     const rows = joltages.len;
 
-    var matrix = std.heap.page_allocator.alloc(i32, cols * rows) catch unreachable;
-    defer std.heap.page_allocator.free(matrix);
+    var matrix = std.heap.c_allocator.alloc(i32, cols * rows) catch unreachable;
+    defer std.heap.c_allocator.free(matrix);
     @memset(matrix, 0);
 
     var i: usize = 0;
@@ -191,7 +191,7 @@ fn configureJoltages(buttons: []const u16, joltages: []const i32) i32 {
     }
 
     var vars = std.ArrayListUnmanaged(usize){};
-    defer vars.deinit(std.heap.page_allocator);
+    defer vars.deinit(std.heap.c_allocator);
 
     var loop_idx: usize = pivot;
     while (loop_idx < cols - 1) : (loop_idx += 1) {
@@ -236,11 +236,11 @@ fn configureJoltages(buttons: []const u16, joltages: []const i32) i32 {
             chosen = best_c;
         }
 
-        vars.append(std.heap.page_allocator, chosen.?) catch unreachable;
+        vars.append(std.heap.c_allocator, chosen.?) catch unreachable;
     }
 
-    const values = std.heap.page_allocator.alloc(i32, vars.items.len) catch unreachable;
-    defer std.heap.page_allocator.free(values);
+    const values = std.heap.c_allocator.alloc(i32, vars.items.len) catch unreachable;
+    defer std.heap.c_allocator.free(values);
     @memset(values, 0);
 
     return solveRec(vars.items, values, matrix, cols, rows, max_value, 0) catch unreachable;

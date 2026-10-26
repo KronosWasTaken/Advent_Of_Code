@@ -71,8 +71,8 @@ fn parseInput(alloc: std.mem.Allocator, input: []const u8) !Input {
 fn part1(input: Input) u64 {
     const seeds = input.seeds;
     var tmp = std.ArrayListUnmanaged(u64){};
-    defer tmp.deinit(std.heap.page_allocator);
-    tmp.appendSlice(std.heap.page_allocator, seeds) catch return 0;
+    defer tmp.deinit(std.heap.c_allocator);
+    tmp.appendSlice(std.heap.c_allocator, seeds) catch return 0;
 
     for (input.stages) |stage| {
         for (tmp.items) |*seed| {
@@ -147,7 +147,7 @@ fn part2(input: Input, alloc: std.mem.Allocator) u64 {
 }
 
 pub fn solve(input: []const u8) Result {
-    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
     defer arena.deinit();
     const alloc = arena.allocator();
     const parsed = parseInput(alloc, input) catch return .{ .p1 = 0, .p2 = 0 };

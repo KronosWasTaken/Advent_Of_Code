@@ -250,7 +250,7 @@ const HighScore2Step3 = struct {
 };
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     const parsed = parse(input, allocator) catch unreachable;
     defer {
         allocator.free(parsed.flow);

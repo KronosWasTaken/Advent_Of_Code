@@ -9,7 +9,7 @@ const DirsX = [_]i32{ 0, 0, -1, 1 };
 const DirsY = [_]i32{ -1, 1, 0, 0 };
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     var width: usize = 0;
     while (width < input.len and input[width] != '\n' and input[width] != '\r') : (width += 1) {}
 

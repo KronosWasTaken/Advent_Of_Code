@@ -27,7 +27,7 @@ inline fn manhattan(v: Vec3) u64 {
     return ax + ay + az;
 }
 fn solve(input: []const u8) Result {
-    const gpa = std.heap.page_allocator;
+    const gpa = std.heap.c_allocator;
     var particles: std.ArrayList(Particle) = .{};
     defer particles.deinit(gpa);
     var lines = std.mem.tokenizeAny(u8, input, "\r\n");

@@ -19,3 +19,7 @@ expected_outputs.md
 # Audit files and binaries
 *audit*
 $audit*
+
+# Linux build outputs (extensionless binaries), every year
+20*_Zig/[Dd]ay[0-9][0-9]/day[0-9][0-9]
+20*_Zig/[Dd]ay[0-9][0-9]/day[0-9][0-9]_*

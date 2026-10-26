@@ -259,7 +259,7 @@ fn parse(input: []const u8, allocator: std.mem.Allocator) []Located {
 }
 
 fn part1(located: []Located) usize {
-    var set = std.AutoHashMap(Point3D, void).init(std.heap.page_allocator);
+    var set = std.AutoHashMap(Point3D, void).init(std.heap.c_allocator);
     defer set.deinit();
     for (located) |loc| {
         for (loc.beacons) |b| set.put(b, {}) catch unreachable;
@@ -279,7 +279,7 @@ fn part2(located: []Located) i32 {
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     const located = parse(input, allocator);
     defer allocator.free(located);
     return .{ .p1 = part1(located), .p2 = part2(located) };

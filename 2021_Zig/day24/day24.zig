@@ -88,7 +88,7 @@ fn toString(constraints: []const Constraint, max: bool, allocator: std.mem.Alloc
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     const constraints = parse(input, allocator);
     defer allocator.free(constraints);
 

@@ -11,7 +11,7 @@ const Node = struct {
     sub_totals: [2]i32 = [_]i32{0} ** 2,
 };
 fn solve(input: []const u8) Result {
-    const gpa = std.heap.page_allocator;
+    const gpa = std.heap.c_allocator;
     var lines_list: std.ArrayList([]const u8) = .{};
     defer lines_list.deinit(gpa);
     var name_to_idx = std.StringHashMap(usize).init(gpa);

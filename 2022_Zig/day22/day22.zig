@@ -317,7 +317,7 @@ fn part2(input: *const Input, allocator: std.mem.Allocator) i32 {
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     var parsed = parse(input, allocator) catch unreachable;
     defer {
         allocator.free(parsed.grid.tiles);

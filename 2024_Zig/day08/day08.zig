@@ -27,7 +27,7 @@ fn solve(input: []const u8) !Result {
 
     const height = if (stride > 0) input.len / stride else 0;
 
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
 
     var lists: [256]std.ArrayListUnmanaged(Pos) = undefined;
 

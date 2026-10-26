@@ -32,7 +32,7 @@ pub fn solve(input: []const u8) Result {
     defer {
         i = 0;
         while (i < boxes.len) : (i += 1) {
-            boxes[i].deinit(std.heap.page_allocator);
+            boxes[i].deinit(std.heap.c_allocator);
         }
     }
 
@@ -96,7 +96,7 @@ pub fn solve(input: []const u8) Result {
                     }
                 }
                 if (k == slot.items.len) {
-                    slot.append(std.heap.page_allocator, .{ .label = label, .lens = lens }) catch return .{ .p1 = p1, .p2 = 0 };
+                    slot.append(std.heap.c_allocator, .{ .label = label, .lens = lens }) catch return .{ .p1 = p1, .p2 = 0 };
                 }
             }
 

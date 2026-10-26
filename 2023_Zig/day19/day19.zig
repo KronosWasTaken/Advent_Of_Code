@@ -97,8 +97,8 @@ fn part1(input: Input) u32 {
 fn part2(input: Input) u64 {
     var result: u64 = 0;
     var stack = std.ArrayListUnmanaged(struct { key: []const u8, index: usize, part: [4][2]u32 }){};
-    defer stack.deinit(std.heap.page_allocator);
-    stack.append(std.heap.page_allocator, .{ .key = "in", .index = 0, .part = .{ .{ 1, 4001 }, .{ 1, 4001 }, .{ 1, 4001 }, .{ 1, 4001 } } }) catch return 0;
+    defer stack.deinit(std.heap.c_allocator);
+    stack.append(std.heap.c_allocator, .{ .key = "in", .index = 0, .part = .{ .{ 1, 4001 }, .{ 1, 4001 }, .{ 1, 4001 }, .{ 1, 4001 } } }) catch return 0;
 
     while (stack.items.len > 0) {
         const item = stack.pop() orelse break;
@@ -122,22 +122,22 @@ fn part2(input: Input) u64 {
         const x2 = if (e1 < rule.end) e1 else rule.end;
 
         if (x1 >= x2) {
-            stack.append(std.heap.page_allocator, .{ .key = key, .index = index + 1, .part = part }) catch return 0;
+            stack.append(std.heap.c_allocator, .{ .key = key, .index = index + 1, .part = part }) catch return 0;
         } else {
             var new_part = part;
             new_part[rule.category] = .{ x1, x2 };
-            stack.append(std.heap.page_allocator, .{ .key = rule.next, .index = 0, .part = new_part }) catch return 0;
+            stack.append(std.heap.c_allocator, .{ .key = rule.next, .index = 0, .part = new_part }) catch return 0;
 
             if (s1 < x1) {
                 var left_part = part;
                 left_part[rule.category] = .{ s1, x1 };
-                stack.append(std.heap.page_allocator, .{ .key = key, .index = index + 1, .part = left_part }) catch return 0;
+                stack.append(std.heap.c_allocator, .{ .key = key, .index = index + 1, .part = left_part }) catch return 0;
             }
 
             if (x2 < e1) {
                 var right_part = part;
                 right_part[rule.category] = .{ x2, e1 };
-                stack.append(std.heap.page_allocator, .{ .key = key, .index = index + 1, .part = right_part }) catch return 0;
+                stack.append(std.heap.c_allocator, .{ .key = key, .index = index + 1, .part = right_part }) catch return 0;
             }
         }
     }
@@ -146,7 +146,7 @@ fn part2(input: Input) u64 {
 }
 
 pub fn solve(input: []const u8) Result {
-    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
     defer arena.deinit();
     const parsed = parseInput(arena.allocator(), input) catch return .{ .p1 = 0, .p2 = 0 };
     const p1 = part1(parsed);

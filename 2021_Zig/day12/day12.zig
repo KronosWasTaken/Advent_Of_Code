@@ -168,7 +168,7 @@ fn paths(input: Input, state: State, cache: []u32) u32 {
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     const parsed = parse(input, allocator);
     defer allocator.free(parsed.edges);
 

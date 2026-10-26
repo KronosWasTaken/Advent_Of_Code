@@ -188,7 +188,7 @@ fn play(stacks: []std.ArrayListUnmanaged(u8), moves: []const Move, reverse: bool
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     const split = findSplit(input);
     const prefix = input[0..split];
     const suffix = if (split < input.len) input[split..] else input[0..0];

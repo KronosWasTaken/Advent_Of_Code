@@ -1,6 +1,7 @@
 // Host side of the Day 04 GPU search. Loads the NVIDIA driver at runtime and launches the
 // PTX kernel from day04_gpu_kernel.zig, so no CUDA toolkit or nvcc is needed to build it.
 const std = @import("std");
+const builtin = @import("builtin");
 
 const ptx = @embedFile("day04_gpu_kernel.ptx");
 const cpu = @import("day04_cpu_assist.zig");
@@ -70,7 +71,7 @@ fn search(drv: *const Driver, fun: CUfunction, start: u32, end: u32, d_best: CUd
 }
 
 pub fn main() !void {
-    var lib = try std.DynLib.open("nvcuda.dll");
+    var lib = try std.DynLib.open(if (builtin.os.tag == .windows) "nvcuda.dll" else "libcuda.so.1");
     defer lib.close();
     const drv = try loadDriver(&lib);
 

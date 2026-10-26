@@ -62,8 +62,8 @@ fn parse(input: []const u8, allocator: std.mem.Allocator) !Input {
 
 fn solveInner(lenx: usize, leny: usize, blizzards_in: [4][]u64, max_iter: usize) usize {
     var blizzards = blizzards_in;
-    var reachable = std.heap.page_allocator.alloc(u64, lenx) catch unreachable;
-    defer std.heap.page_allocator.free(reachable);
+    var reachable = std.heap.c_allocator.alloc(u64, lenx) catch unreachable;
+    defer std.heap.c_allocator.free(reachable);
     @memset(reachable, 0);
 
     const mask_inside: u64 = (@as(u64, 1) << @as(u6, @intCast(leny))) - 1;
@@ -122,7 +122,7 @@ fn solveInner(lenx: usize, leny: usize, blizzards_in: [4][]u64, max_iter: usize)
 }
 
 fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
+    const allocator = std.heap.c_allocator;
     const parsed = parse(input, allocator) catch unreachable;
     defer {
         for (parsed.blizzards) |col| allocator.free(col);
