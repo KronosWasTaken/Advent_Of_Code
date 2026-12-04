@@ -1,281 +1,361 @@
 const std = @import("std");
 
+const MAX_DIM = 144;
+const MAX_CELLS = MAX_DIM * MAX_DIM;
+
 const Result = struct {
     p1: u32,
     p2: u32,
 };
 
-fn setBit(bits: *[3]u64, x: usize) void {
-    bits[x >> 6] |= @as(u64, 1) << @intCast(x & 63);
+const Candidate = struct {
+    bx: u8,
+    by: u8,
+    sx: u8,
+    sy: u8,
+};
+
+fn runSingle(
+    width: usize,
+    stop_up: []const u8,
+    stop_right: []const u8,
+    stop_down: []const u8,
+    stop_left: []const u8,
+    stamps: []u16,
+    gen: u16,
+    bx: usize,
+    by: usize,
+    sx: usize,
+    sy: usize,
+    sdir: u8,
+) u32 {
+    var x = sx;
+    var y = sy;
+    sw: switch (sdir) {
+        0 => {
+            const idx = y * width + x;
+            if (stamps[idx] == gen) return 1;
+            stamps[idx] = gen;
+            const bstop: usize = if (x == bx and by < y) by + 1 else 0;
+            const ny: usize = @max(@as(usize, stop_up[idx]), bstop);
+            if (ny == 0) return 0;
+            y = ny;
+            continue :sw 1;
+        },
+        1 => {
+            const idx = y * width + x;
+            const bstop: usize = if (y == by and bx > x) bx - 1 else 255;
+            const nx: usize = @min(@as(usize, stop_right[idx]), bstop);
+            if (nx == 255) return 0;
+            x = nx;
+            continue :sw 2;
+        },
+        2 => {
+            const idx = y * width + x;
+            const bstop: usize = if (x == bx and by > y) by - 1 else 255;
+            const ny: usize = @min(@as(usize, stop_down[idx]), bstop);
+            if (ny == 255) return 0;
+            y = ny;
+            continue :sw 3;
+        },
+        else => {
+            const idx = y * width + x;
+            const bstop: usize = if (y == by and bx < x) bx + 1 else 0;
+            const nx: usize = @max(@as(usize, stop_left[idx]), bstop);
+            if (nx == 0) return 0;
+            x = nx;
+            continue :sw 0;
+        },
+    }
 }
 
-fn countLoops(
+fn runDual(
     width: usize,
-    start_x: usize,
-    start_y: usize,
-    up: []const i16,
-    down: []const i16,
-    left: []const i16,
-    right: []const i16,
-    cells: []const usize,
+    stop_up: []const u8,
+    stop_right: []const u8,
+    stop_down: []const u8,
+    stop_left: []const u8,
+    stamps: []u16,
+    gen_a: u16,
+    gen_b: u16,
+    c0: Candidate,
+    c1: Candidate,
+    sdir: u8,
 ) u32 {
-    const size = up.len;
-    const allocator = std.heap.page_allocator;
-    var stamps = allocator.alloc(u32, size * 4) catch unreachable;
-    defer allocator.free(stamps);
-    @memset(stamps, 0);
-    var gen: u32 = 1;
-    var loops: u32 = 0;
+    const bx0: usize = c0.bx;
+    const by0: usize = c0.by;
+    const bx1: usize = c1.bx;
+    const by1: usize = c1.by;
+    var x0: usize = c0.sx;
+    var y0: usize = c0.sy;
+    var x1: usize = c1.sx;
+    var y1: usize = c1.sy;
 
-    for (cells) |cell| {
-        if (cell == start_y * width + start_x) continue;
-        const block_y = cell / width;
-        const block_x = cell % width;
-
-        var cx = start_x;
-        var cy = start_y;
-        var cdir: u8 = 0;
-        gen += 1;
-
-        while (true) {
-            const state = (cy * width + cx) * 4 + cdir;
-            if (stamps[state] == gen) {
-                loops += 1;
-                break;
+    sw: switch (sdir) {
+        0 => {
+            const idx0 = y0 * width + x0;
+            const idx1 = y1 * width + x1;
+            const hit0 = stamps[idx0] == gen_a;
+            const hit1 = stamps[idx1] == gen_b;
+            if (hit0 or hit1) {
+                var res: u32 = 0;
+                if (hit0) {
+                    res += 1;
+                } else {
+                    res += runSingle(width, stop_up, stop_right, stop_down, stop_left, stamps, gen_a, bx0, by0, x0, y0, 0);
+                }
+                if (hit1) {
+                    res += 1;
+                } else {
+                    res += runSingle(width, stop_up, stop_right, stop_down, stop_left, stamps, gen_b, bx1, by1, x1, y1, 0);
+                }
+                return res;
             }
-            stamps[state] = gen;
-
-            const idx = cy * width + cx;
-            switch (cdir) {
-                0 => {
-                    var wall = up[idx];
-                    if (block_x == cx and block_y < cy and (wall < 0 or block_y > @as(usize, @intCast(wall)))) wall = @intCast(block_y);
-                    if (wall < 0) break;
-                    cy = @as(usize, @intCast(wall + 1));
-                    cdir = 1;
-                },
-                1 => {
-                    var wall = right[idx];
-                    if (block_y == cy and block_x > cx and (wall < 0 or block_x < @as(usize, @intCast(wall)))) wall = @intCast(block_x);
-                    if (wall < 0) break;
-                    cx = @as(usize, @intCast(wall - 1));
-                    cdir = 2;
-                },
-                2 => {
-                    var wall = down[idx];
-                    if (block_x == cx and block_y > cy and (wall < 0 or block_y < @as(usize, @intCast(wall)))) wall = @intCast(block_y);
-                    if (wall < 0) break;
-                    cy = @as(usize, @intCast(wall - 1));
-                    cdir = 3;
-                },
-                else => {
-                    var wall = left[idx];
-                    if (block_y == cy and block_x < cx and (wall < 0 or block_x > @as(usize, @intCast(wall)))) wall = @intCast(block_x);
-                    if (wall < 0) break;
-                    cx = @as(usize, @intCast(wall + 1));
-                    cdir = 0;
-                },
+            stamps[idx0] = gen_a;
+            stamps[idx1] = gen_b;
+            const b0: usize = if (x0 == bx0 and by0 < y0) by0 + 1 else 0;
+            const b1: usize = if (x1 == bx1 and by1 < y1) by1 + 1 else 0;
+            const ny0: usize = @max(@as(usize, stop_up[idx0]), b0);
+            const ny1: usize = @max(@as(usize, stop_up[idx1]), b1);
+            if (ny0 == 0) {
+                if (ny1 == 0) return 0;
+                return runSingle(width, stop_up, stop_right, stop_down, stop_left, stamps, gen_b, bx1, by1, x1, ny1, 1);
             }
-        }
+            if (ny1 == 0) {
+                return runSingle(width, stop_up, stop_right, stop_down, stop_left, stamps, gen_a, bx0, by0, x0, ny0, 1);
+            }
+            y0 = ny0;
+            y1 = ny1;
+            continue :sw 1;
+        },
+        1 => {
+            const idx0 = y0 * width + x0;
+            const idx1 = y1 * width + x1;
+            const b0: usize = if (y0 == by0 and bx0 > x0) bx0 - 1 else 255;
+            const b1: usize = if (y1 == by1 and bx1 > x1) bx1 - 1 else 255;
+            const nx0: usize = @min(@as(usize, stop_right[idx0]), b0);
+            const nx1: usize = @min(@as(usize, stop_right[idx1]), b1);
+            if (nx0 == 255) {
+                if (nx1 == 255) return 0;
+                return runSingle(width, stop_up, stop_right, stop_down, stop_left, stamps, gen_b, bx1, by1, nx1, y1, 2);
+            }
+            if (nx1 == 255) {
+                return runSingle(width, stop_up, stop_right, stop_down, stop_left, stamps, gen_a, bx0, by0, nx0, y0, 2);
+            }
+            x0 = nx0;
+            x1 = nx1;
+            continue :sw 2;
+        },
+        2 => {
+            const idx0 = y0 * width + x0;
+            const idx1 = y1 * width + x1;
+            const b0: usize = if (x0 == bx0 and by0 > y0) by0 - 1 else 255;
+            const b1: usize = if (x1 == bx1 and by1 > y1) by1 - 1 else 255;
+            const ny0: usize = @min(@as(usize, stop_down[idx0]), b0);
+            const ny1: usize = @min(@as(usize, stop_down[idx1]), b1);
+            if (ny0 == 255) {
+                if (ny1 == 255) return 0;
+                return runSingle(width, stop_up, stop_right, stop_down, stop_left, stamps, gen_b, bx1, by1, x1, ny1, 3);
+            }
+            if (ny1 == 255) {
+                return runSingle(width, stop_up, stop_right, stop_down, stop_left, stamps, gen_a, bx0, by0, x0, ny0, 3);
+            }
+            y0 = ny0;
+            y1 = ny1;
+            continue :sw 3;
+        },
+        else => {
+            const idx0 = y0 * width + x0;
+            const idx1 = y1 * width + x1;
+            const b0: usize = if (y0 == by0 and bx0 < x0) bx0 + 1 else 0;
+            const b1: usize = if (y1 == by1 and bx1 < x1) bx1 + 1 else 0;
+            const nx0: usize = @max(@as(usize, stop_left[idx0]), b0);
+            const nx1: usize = @max(@as(usize, stop_left[idx1]), b1);
+            if (nx0 == 0) {
+                if (nx1 == 0) return 0;
+                return runSingle(width, stop_up, stop_right, stop_down, stop_left, stamps, gen_b, bx1, by1, nx1, y1, 0);
+            }
+            if (nx1 == 0) {
+                return runSingle(width, stop_up, stop_right, stop_down, stop_left, stamps, gen_a, bx0, by0, nx0, y0, 0);
+            }
+            x0 = nx0;
+            x1 = nx1;
+            continue :sw 0;
+        },
     }
-
-    return loops;
 }
 
 fn solve(input: []const u8) Result {
     const line_end = std.mem.indexOfScalar(u8, input, '\n') orelse 0;
     var width = line_end;
-    var stride = line_end + 1;
+    const stride = line_end + 1;
     if (line_end > 0 and input[line_end - 1] == '\r') {
         width = line_end - 1;
-        stride = line_end + 1;
     }
     const height = if (stride > 0) input.len / stride else 0;
     if (width == 0 or height == 0) return Result{ .p1 = 0, .p2 = 0 };
 
+    const size = width * height;
+
+    var stop_up: [MAX_CELLS]u8 = undefined;
+    var stop_down: [MAX_CELLS]u8 = undefined;
+    var stop_left: [MAX_CELLS]u8 = undefined;
+    var stop_right: [MAX_CELLS]u8 = undefined;
+
     var start_x: usize = 0;
     var start_y: usize = 0;
-    for (0..height) |y| {
-        const row = input[y * stride ..][0..width];
-        if (std.mem.indexOfScalar(u8, row, '^')) |x| {
-            start_x = x;
-            start_y = y;
-            break;
-        }
-    }
 
-    const size = width * height;
-    const allocator = std.heap.page_allocator;
-    var up = allocator.alloc(i16, size) catch unreachable;
-    var down = allocator.alloc(i16, size) catch unreachable;
-    var left = allocator.alloc(i16, size) catch unreachable;
-    var right = allocator.alloc(i16, size) catch unreachable;
-    defer allocator.free(up);
-    defer allocator.free(down);
-    defer allocator.free(left);
-    defer allocator.free(right);
+    var last_col: [MAX_DIM]u8 = @splat(0);
 
     for (0..height) |y| {
-        var last: i16 = -1;
+        const row_in = input[y * stride ..][0..width];
+        const row_off = y * width;
+        var last_l: u8 = 0;
         for (0..width) |x| {
-            const idx = y * width + x;
-            left[idx] = last;
-            if (input[y * stride + x] == '#') last = @intCast(x);
+            const idx = row_off + x;
+            stop_left[idx] = last_l;
+            stop_up[idx] = last_col[x];
+            const ch = row_in[x];
+            if (ch == '#') {
+                last_l = @intCast(x + 1);
+                last_col[x] = @intCast(y + 1);
+            } else if (ch == '^') {
+                start_x = x;
+                start_y = y;
+            }
         }
-        last = -1;
-        var x_rev: usize = width;
-        while (x_rev > 0) {
-            x_rev -= 1;
-            const idx = y * width + x_rev;
-            right[idx] = last;
-            if (input[y * stride + x_rev] == '#') last = @intCast(x_rev);
-        }
-    }
-
-    for (0..width) |x| {
-        var last: i16 = -1;
-        for (0..height) |y| {
-            const idx = y * width + x;
-            up[idx] = last;
-            if (input[y * stride + x] == '#') last = @intCast(y);
-        }
-        last = -1;
-        var y_rev: usize = height;
-        while (y_rev > 0) {
-            y_rev -= 1;
-            const idx = y_rev * width + x;
-            down[idx] = last;
-            if (input[y_rev * stride + x] == '#') last = @intCast(y_rev);
+        var last_r: u8 = 255;
+        var xr: usize = width;
+        while (xr > 0) {
+            xr -= 1;
+            stop_right[row_off + xr] = last_r;
+            if (row_in[xr] == '#') {
+                last_r = @intCast(xr - 1);
+            }
         }
     }
 
-    var visited = allocator.alloc([3]u64, height) catch unreachable;
-    defer allocator.free(visited);
-    @memset(visited, .{ 0, 0, 0 });
+    var last_col_down: [MAX_DIM]u8 = @splat(255);
+    var yr: usize = height;
+    while (yr > 0) {
+        yr -= 1;
+        const row_in = input[yr * stride ..][0..width];
+        const row_off = yr * width;
+        for (0..width) |x| {
+            stop_down[row_off + x] = last_col_down[x];
+            if (row_in[x] == '#') {
+                last_col_down[x] = @intCast(yr - 1);
+            }
+        }
+    }
 
-    var x = start_x;
-    var y = start_y;
+    var visited: [MAX_CELLS]u8 = undefined;
+    @memset(visited[0..size], 0);
+
+    var buckets: [4][4096]Candidate = undefined;
+    var bucket_len: [4]usize = .{ 0, 0, 0, 0 };
+
+    var cx: usize = start_x;
+    var cy: usize = start_y;
     var dir: u8 = 0;
+    visited[start_y * width + start_x] = 1;
+    var p1: u32 = 1;
 
     while (true) {
-        const idx = y * width + x;
+        var nx: usize = cx;
+        var ny: usize = cy;
         switch (dir) {
             0 => {
-                const wall = up[idx];
-                if (wall < 0) {
-                    var yy: usize = y + 1;
-                    while (yy > 0) : (yy -= 1) setBit(&visited[yy - 1], x);
-                    break;
-                }
-                const ny = @as(usize, @intCast(wall + 1));
-                var yy: usize = y;
-                while (yy >= ny) : (yy -= 1) {
-                    setBit(&visited[yy], x);
-                    if (yy == ny) break;
-                }
-                y = ny;
-                dir = 1;
+                if (cy == 0) break;
+                ny = cy - 1;
             },
             1 => {
-                const wall = right[idx];
-                if (wall < 0) {
-                    var xx: usize = x;
-                    while (xx < width) : (xx += 1) setBit(&visited[y], xx);
-                    break;
-                }
-                const nx = @as(usize, @intCast(wall - 1));
-                var xx: usize = x;
-                while (xx <= nx) : (xx += 1) setBit(&visited[y], xx);
-                x = nx;
-                dir = 2;
+                if (cx + 1 == width) break;
+                nx = cx + 1;
             },
             2 => {
-                const wall = down[idx];
-                if (wall < 0) {
-                    var yy: usize = y;
-                    while (yy < height) : (yy += 1) setBit(&visited[yy], x);
-                    break;
-                }
-                const ny = @as(usize, @intCast(wall - 1));
-                var yy: usize = y;
-                while (yy <= ny) : (yy += 1) setBit(&visited[yy], x);
-                y = ny;
-                dir = 3;
+                if (cy + 1 == height) break;
+                ny = cy + 1;
             },
             else => {
-                const wall = left[idx];
-                if (wall < 0) {
-                    var xx: usize = 0;
-                    while (xx <= x) : (xx += 1) setBit(&visited[y], xx);
-                    break;
-                }
-                const nx = @as(usize, @intCast(wall + 1));
-                var xx: usize = nx;
-                while (xx <= x) : (xx += 1) setBit(&visited[y], xx);
-                x = nx;
-                dir = 0;
+                if (cx == 0) break;
+                nx = cx - 1;
             },
         }
-    }
-
-    var p1: u32 = 0;
-    var visited_list = allocator.alloc(usize, size) catch unreachable;
-    defer allocator.free(visited_list);
-    var visited_len: usize = 0;
-
-    for (0..height) |yy| {
-        const row_bits = visited[yy];
-        for (0..3) |chunk| {
-            var mask = row_bits[chunk];
-            if (chunk == 2 and width % 64 != 0) {
-                mask &= (@as(u64, 1) << @intCast(width % 64)) - 1;
+        if (input[ny * stride + nx] == '#') {
+            dir = (dir + 1) & 3;
+        } else {
+            const nidx = ny * width + nx;
+            if (visited[nidx] == 0) {
+                visited[nidx] = 1;
+                p1 += 1;
+                const sdir = (dir + 1) & 3;
+                const blen = bucket_len[sdir];
+                buckets[sdir][blen] = .{
+                    .bx = @intCast(nx),
+                    .by = @intCast(ny),
+                    .sx = @intCast(cx),
+                    .sy = @intCast(cy),
+                };
+                bucket_len[sdir] = blen + 1;
             }
-            p1 += @popCount(mask);
-            while (mask != 0) {
-                const bit = @ctz(mask);
-                const xx = chunk * 64 + bit;
-                visited_list[visited_len] = yy * width + xx;
-                visited_len += 1;
-                mask &= mask - 1;
-            }
+            cx = nx;
+            cy = ny;
         }
     }
 
-    if (visited_len == 0) return Result{ .p1 = p1, .p2 = 0 };
-
-    const cpu_count = std.Thread.getCpuCount() catch 1;
-    const thread_count = @max(@as(usize, 1), @min(cpu_count, visited_len));
-    const chunk = (visited_len + thread_count - 1) / thread_count;
-    var handles = allocator.alloc(std.Thread, thread_count) catch unreachable;
-    defer allocator.free(handles);
-    var results = allocator.alloc(u32, thread_count) catch unreachable;
-    defer allocator.free(results);
-
-    for (0..thread_count) |i| {
-        const start = i * chunk;
-        const end = @min(visited_len, start + chunk);
-        const slice = visited_list[start..end];
-        handles[i] = std.Thread.spawn(.{}, struct {
-            fn run(
-                res: *u32,
-                width_: usize,
-                sx: usize,
-                sy: usize,
-                up_: []const i16,
-                down_: []const i16,
-                left_: []const i16,
-                right_: []const i16,
-                cells_: []const usize,
-            ) void {
-                res.* = countLoops(width_, sx, sy, up_, down_, left_, right_, cells_);
-            }
-        }.run, .{ &results[i], width, start_x, start_y, up, down, left, right, slice }) catch unreachable;
-    }
-
+    var stamps: [MAX_CELLS]u16 = undefined;
+    @memset(stamps[0..size], 0);
+    var gen: u16 = 0;
     var loops: u32 = 0;
-    for (0..thread_count) |i| {
-        handles[i].join();
-        loops += results[i];
+
+    for (0..4) |sdir| {
+        const len = bucket_len[sdir];
+        const cands = buckets[sdir][0..len];
+        var i: usize = 0;
+        while (i + 1 < len) : (i += 2) {
+            if (gen >= 65533) {
+                @memset(stamps[0..size], 0);
+                gen = 0;
+            }
+            const gen_a = gen + 1;
+            const gen_b = gen + 2;
+            gen += 2;
+            loops += runDual(
+                width,
+                stop_up[0..size],
+                stop_right[0..size],
+                stop_down[0..size],
+                stop_left[0..size],
+                stamps[0..size],
+                gen_a,
+                gen_b,
+                cands[i],
+                cands[i + 1],
+                @intCast(sdir),
+            );
+        }
+        if (i < len) {
+            if (gen >= 65534) {
+                @memset(stamps[0..size], 0);
+                gen = 0;
+            }
+            gen += 1;
+            loops += runSingle(
+                width,
+                stop_up[0..size],
+                stop_right[0..size],
+                stop_down[0..size],
+                stop_left[0..size],
+                stamps[0..size],
+                gen,
+                cands[i].bx,
+                cands[i].by,
+                cands[i].sx,
+                cands[i].sy,
+                @intCast(sdir),
+            );
+        }
     }
 
     return Result{ .p1 = p1, .p2 = loops };
@@ -283,10 +363,11 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const end = std.Io.Clock.awake.now(io);
+    const elapsed_ns = start.durationTo(end).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

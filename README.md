@@ -19,6 +19,7 @@ The solutions are organized by year, primarily utilizing **Zig** for high-perfor
 | 2023 | Zig | `2023_Zig/` |
 | 2024 | Zig | `2024_Zig/` |
 | 2025 | Zig | `2025_Zig/` |
+| 2026 | Zig | `2026_Zig/` |
 
 ---
 
@@ -37,9 +38,10 @@ The following table summarizes total execution times for all 25 days of each yea
 | 2021 | 17.82 ms | [2021_Zig/benchmark.md](2021_Zig/benchmark.md) |
 | 2022 | 14.99 ms | [2022_Zig/benchmark.md](2022_Zig/benchmark.md) |
 | 2023 | 11.22 ms | [2023_Zig/benchmark.md](2023_Zig/benchmark.md) |
-| 2024 | 16.15 ms | [2024_Zig/benchmark.md](2024_Zig/benchmark.md) |
-| 2025 | 3.13 ms | [2025_Zig/benchmark.md](2025_Zig/benchmark.md) |
-| **Total** | **829.66 ms (0.83 s)** | |
+| 2024 | 10.02 ms | [2024_Zig/benchmark.md](2024_Zig/benchmark.md) |
+| 2025 | 2.85 ms | [2025_Zig/benchmark.md](2025_Zig/benchmark.md) |
+| 2026 | 0.19 ms | [2026_Zig/benchmark.md](2026_Zig/benchmark.md) |
+| **Total** | **823.46 ms (0.82 s)** | |
 
 ---
 

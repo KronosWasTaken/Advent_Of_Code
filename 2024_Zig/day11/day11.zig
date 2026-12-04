@@ -6,127 +6,170 @@ const Result = struct {
 };
 
 const Stone = struct {
-    first: usize,
-    second: usize,
+    first: u16,
+    second: u16,
 };
 
-fn pow10(exp: u32) u64 {
-    var result: u64 = 1;
-    var i: u32 = 0;
-    while (i < exp) : (i += 1) result *= 10;
-    return result;
+const MAX_STONES: usize = 8192;
+const HASH_CAP: usize = 16384;
+const HASH_MASK: usize = HASH_CAP - 1;
+
+const POW10 = [20]u64{
+    1,
+    10,
+    100,
+    1000,
+    10000,
+    100000,
+    1000000,
+    10000000,
+    100000000,
+    1000000000,
+    10000000000,
+    100000000000,
+    1000000000000,
+    10000000000000,
+    100000000000000,
+    1000000000000000,
+    10000000000000000,
+    100000000000000000,
+    1000000000000000000,
+    10000000000000000000,
+};
+
+inline fn digitsCount(v: u64) u6 {
+    const t: u6 = @intCast((@as(u32, 64 - @clz(v)) * 1233) >> 12);
+    return t + 1 - @intFromBool(v < POW10[t]);
 }
 
-fn digitsCount(value: u64) u32 {
-    var n = value;
-    var digits: u32 = 0;
-    while (n > 0) : (n /= 10) digits += 1;
-    return if (digits == 0) 1 else digits;
-}
+const StoneTable = struct {
+    keys: [HASH_CAP]u64 = undefined,
+    vals: [HASH_CAP]u16 = @splat(0),
+    todo: [MAX_STONES]u64 = undefined,
+    count: u16 = 1, // index 0 is a dummy sink for non-splitting stones
 
-fn indexOf(map: *std.AutoHashMap(u64, usize), todo: *std.ArrayListUnmanaged(u64), allocator: std.mem.Allocator, number: u64) !usize {
-    if (map.get(number)) |idx| return idx;
-    const idx = map.count();
-    try map.put(number, idx);
-    try todo.append(allocator, number);
-    return idx;
-}
-
-fn count(input: []const u64, blinks: usize, allocator: std.mem.Allocator) !u64 {
-    var stones: std.ArrayListUnmanaged(Stone) = .{};
-    defer stones.deinit(allocator);
-    var indices = std.AutoHashMap(u64, usize).init(allocator);
-    defer indices.deinit();
-    var todo: std.ArrayListUnmanaged(u64) = .{};
-    defer todo.deinit(allocator);
-    var numbers: std.ArrayListUnmanaged(u64) = .{};
-    defer numbers.deinit(allocator);
-    var current: std.ArrayListUnmanaged(u64) = .{};
-    defer current.deinit(allocator);
-
-    for (input) |number| {
-        if (indices.get(number)) |idx| {
-            current.items[idx] += 1;
-        } else {
-            const idx = indices.count();
-            try indices.put(number, idx);
-            try todo.append(allocator, number);
-            try current.append(allocator, 1);
-        }
-    }
-
-    var blink: usize = 0;
-    while (blink < blinks) : (blink += 1) {
-        std.mem.swap(std.ArrayListUnmanaged(u64), &numbers, &todo);
-        for (numbers.items) |number| {
-            const pair = if (number == 0) blk: {
-                const first = try indexOf(&indices, &todo, allocator, 1);
-                break :blk Stone{ .first = first, .second = std.math.maxInt(usize) };
-            } else blk: {
-                const digits = digitsCount(number);
-                if (digits % 2 == 0) {
-                    const power = pow10(digits / 2);
-                    const first = try indexOf(&indices, &todo, allocator, number / power);
-                    const second = try indexOf(&indices, &todo, allocator, number % power);
-                    break :blk Stone{ .first = first, .second = second };
-                }
-                const first = try indexOf(&indices, &todo, allocator, number * 2024);
-                break :blk Stone{ .first = first, .second = std.math.maxInt(usize) };
-            };
-            try stones.append(allocator, pair);
-        }
-        numbers.clearRetainingCapacity();
-
-        var next: std.ArrayListUnmanaged(u64) = .{};
-        const size = indices.count();
-        try next.ensureTotalCapacity(allocator, size);
-        next.items.len = size;
-        @memset(next.items, 0);
-
-        for (stones.items, 0..) |stone, i| {
-            const amount = current.items[i];
-            if (amount == 0) continue;
-            next.items[stone.first] += amount;
-            if (stone.second != std.math.maxInt(usize)) {
-                next.items[stone.second] += amount;
+    inline fn getOrInsert(self: *StoneTable, key: u64, is_new: *bool) u16 {
+        var slot: usize = ((key *% 0x9e3779b97f4a7c15) >> 50) & HASH_MASK;
+        while (true) {
+            const idx = self.vals[slot];
+            if (idx == 0) {
+                const new_idx = self.count;
+                self.count = new_idx + 1;
+                self.keys[slot] = key;
+                self.vals[slot] = new_idx;
+                self.todo[new_idx] = key;
+                is_new.* = true;
+                return new_idx;
             }
+            if (self.keys[slot] == key) {
+                is_new.* = false;
+                return idx;
+            }
+            slot = (slot + 1) & HASH_MASK;
         }
-
-        current.deinit(allocator);
-        current = next;
     }
 
-    var total: u64 = 0;
-    for (current.items) |amount| total += amount;
-    return total;
-}
+    inline fn indexOf(self: *StoneTable, key: u64) u16 {
+        var slot: usize = ((key *% 0x9e3779b97f4a7c15) >> 50) & HASH_MASK;
+        while (true) {
+            const idx = self.vals[slot];
+            if (idx == 0) {
+                const new_idx = self.count;
+                self.count = new_idx + 1;
+                self.keys[slot] = key;
+                self.vals[slot] = new_idx;
+                self.todo[new_idx] = key;
+                return new_idx;
+            }
+            if (self.keys[slot] == key) return idx;
+            slot = (slot + 1) & HASH_MASK;
+        }
+    }
+};
 
-fn solve(input: []const u8, allocator: std.mem.Allocator) !Result {
-    var numbers: std.ArrayListUnmanaged(u64) = .{};
-    defer numbers.deinit(allocator);
+fn solve(input: []const u8) Result {
+    var table: StoneTable = .{};
+    var stones: [MAX_STONES]Stone = undefined;
+    var buf_a: [MAX_STONES]u64 = undefined;
+    var buf_b: [MAX_STONES]u64 = undefined;
+
+    var cur: *[MAX_STONES]u64 = &buf_a;
+    var nxt: *[MAX_STONES]u64 = &buf_b;
+
     var i: usize = 0;
-    while (i < input.len) : (i += 1) {
-        if (input[i] < '0' or input[i] > '9') continue;
+    while (i < input.len) {
+        if (input[i] < '0' or input[i] > '9') {
+            i += 1;
+            continue;
+        }
         var value: u64 = 0;
         while (i < input.len and input[i] >= '0' and input[i] <= '9') : (i += 1) {
             value = value * 10 + @as(u64, input[i] - '0');
         }
-        try numbers.append(allocator, value);
-        if (i == 0) break;
-        i -= 1;
+        var is_new: bool = false;
+        const idx = table.getOrInsert(value, &is_new);
+        if (is_new) {
+            cur[idx] = 1;
+        } else {
+            cur[idx] += 1;
+        }
     }
 
-    const p1 = try count(numbers.items, 25, allocator);
-    const p2 = try count(numbers.items, 75, allocator);
+    var p1: u64 = 0;
+    var expanded_until: usize = 1;
+
+    var blink: usize = 0;
+    while (blink < 75) : (blink += 1) {
+        if (blink == 25) {
+            var sum: u64 = 0;
+            for (cur[1..table.count]) |amt| sum += amt;
+            p1 = sum;
+        }
+
+        const old_count: usize = table.count;
+        for (expanded_until..old_count) |idx| {
+            const number = table.todo[idx];
+            if (number == 0) {
+                stones[idx] = .{ .first = table.indexOf(1), .second = 0 };
+            } else {
+                const digits = digitsCount(number);
+                if ((digits & 1) == 0) {
+                    const power = POW10[digits >> 1];
+                    const first = table.indexOf(number / power);
+                    const second = table.indexOf(number % power);
+                    stones[idx] = .{ .first = first, .second = second };
+                } else {
+                    stones[idx] = .{ .first = table.indexOf(number * 2024), .second = 0 };
+                }
+            }
+        }
+        expanded_until = old_count;
+
+        @memset(nxt[0..table.count], 0);
+        for (1..old_count) |idx| {
+            const amt = cur[idx];
+            const s = stones[idx];
+            nxt[s.first] += amt;
+            nxt[s.second] += amt;
+        }
+
+        const tmp = cur;
+        cur = nxt;
+        nxt = tmp;
+    }
+
+    var p2: u64 = 0;
+    for (cur[1..table.count]) |amt| p2 += amt;
     return .{ .p1 = p1, .p2 = p2 };
 }
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
-    const result = try solve(input, std.heap.c_allocator);
-    const elapsed_ns = timer.read() - start;
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
+    var result = solve(input);
+    std.mem.doNotOptimizeAway(&result);
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});
