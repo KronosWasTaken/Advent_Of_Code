@@ -10,59 +10,61 @@ const WorkerCtx = struct {
     num_trees: usize,
     stride_i: i32,
     height: i16,
-    next_i: std.atomic.Value(usize),
-    p1: [6]u32,
-    p2: [6]u32,
+    step: usize,
+    p1: [12]u32,
+    p2: [12]u32,
 
     fn run(self: *@This(), tid: usize) void {
+        const input = self.input;
+        const trees_x = self.trees_x;
+        const trees_y = self.trees_y;
+        const trees_idx = self.trees_idx;
+        const num_trees = self.num_trees;
+        const stride_i = self.stride_i;
+
         const V16i = @Vector(16, i16);
         const height_v: V16i = @splat(self.height);
         var local_p1: u32 = 0;
         var local_p2: u32 = 0;
 
-        while (true) {
-            const start_i = self.next_i.fetchAdd(16, .monotonic);
-            if (start_i >= self.num_trees) break;
-            const end_i = @min(start_i + 16, self.num_trees);
+        var i: usize = tid;
+        while (i < num_trees) : (i += self.step) {
+            const fx = trees_x[i];
+            const fy = trees_y[i];
+            const f_idx = trees_idx[i];
+            const max_sy = fy + fx;
 
-            for (start_i..end_i) |i| {
-                const fx = self.trees_x[i];
-                const fy = self.trees_y[i];
-                const f_idx = self.trees_idx[i];
-                const max_sy = fy + fx;
+            const fx_v: V16i = @splat(fx);
+            const fy_v: V16i = @splat(fy);
 
-                const fx_v: V16i = @splat(fx);
-                const fy_v: V16i = @splat(fy);
+            var j: usize = i + 1;
+            while (j < num_trees and trees_y[j] <= max_sy) : (j += 16) {
+                const sx_v: V16i = trees_x[j..][0..16].*;
+                const sy_v: V16i = trees_y[j..][0..16].*;
 
-                var j: usize = i + 1;
-                while (j < self.num_trees and self.trees_y[j] <= max_sy) : (j += 16) {
-                    const sx_v: V16i = self.trees_x[j..][0..16].*;
-                    const sy_v: V16i = self.trees_y[j..][0..16].*;
+                const dx_v = sx_v -% fx_v;
+                const dy_v = sy_v -% fy_v;
 
-                    const dx_v = sx_v -% fx_v;
-                    const dy_v = sy_v -% fy_v;
-
-                    const valid = (sx_v > fx_v) & ((sy_v +% dx_v) < height_v) & (dy_v <= fx_v);
-                    const valid_i16: V16i = @select(i16, valid, @as(V16i, @splat(-1)), @as(V16i, @splat(0)));
-                    const byte_mask: u32 = asm ("vpmovmskb %[m], %[out]"
-                        : [out] "=r" (-> u32),
-                        : [m] "x" (@as(@Vector(32, i8), @bitCast(valid_i16))),
-                    );
-                    var mask = byte_mask & 0x55555555;
-                    while (mask != 0) {
-                        const k = @ctz(mask) >> 1;
-                        const jk = j + k;
-                        const sx: i32 = self.trees_x[jk];
-                        const sy: i32 = self.trees_y[jk];
-                        const dx: i32 = sx - fx;
-                        const dy: i32 = sy - fy;
-                        const p3_idx: usize = @intCast(f_idx + dx * self.stride_i - dy);
-                        const p4_idx: usize = @intCast(@as(i32, @intCast(p3_idx)) + (self.trees_idx[jk] - f_idx));
-                        const hit: u32 = @intFromBool(self.input[p3_idx] == '#' and self.input[p4_idx] == '#');
-                        local_p2 += hit;
-                        local_p1 += hit & @intFromBool(dy == 0);
-                        mask &= mask - 1;
-                    }
+                const valid = (sx_v > fx_v) & ((sy_v +% dx_v) < height_v) & (dy_v <= fx_v);
+                const valid_i16: V16i = @select(i16, valid, @as(V16i, @splat(-1)), @as(V16i, @splat(0)));
+                const byte_mask: u32 = asm ("vpmovmskb %[m], %[out]"
+                    : [out] "=r" (-> u32),
+                    : [m] "x" (@as(@Vector(32, i8), @bitCast(valid_i16))),
+                );
+                var mask = byte_mask & 0x55555555;
+                while (mask != 0) {
+                    const k = @ctz(mask) >> 1;
+                    const jk = j + k;
+                    const sx: i32 = trees_x[jk];
+                    const sy: i32 = trees_y[jk];
+                    const dx: i32 = sx - fx;
+                    const dy: i32 = sy - fy;
+                    const p3_idx: usize = @intCast(f_idx + dx * stride_i - dy);
+                    const p4_idx: usize = @intCast(@as(i32, @intCast(p3_idx)) + (trees_idx[jk] - f_idx));
+                    const hit: u32 = @intFromBool(input[p3_idx] == '#' and input[p4_idx] == '#');
+                    local_p2 += hit;
+                    local_p1 += hit & @intFromBool(dy == 0);
+                    mask &= mask - 1;
                 }
             }
         }
@@ -97,7 +99,7 @@ const Pool = struct {
     fn ensureInit(self: *Pool) void {
         if (self.initialized) return;
         self.initialized = true;
-        for (1..6) |t| {
+        for (1..12) |t| {
             const th = std.Thread.spawn(.{}, workerLoop, .{ self, t }) catch continue;
             th.detach();
         }
@@ -109,7 +111,7 @@ const Pool = struct {
         self.done_count.store(0, .release);
         _ = self.epoch.fetchAdd(1, .release);
         ctx.run(0);
-        while (self.done_count.load(.acquire) < 5) {
+        while (self.done_count.load(.acquire) < 11) {
             std.atomic.spinLoopHint();
         }
     }
@@ -183,9 +185,9 @@ pub fn solve(raw_input: []const u8) Result {
         .num_trees = num_trees,
         .stride_i = @intCast(stride),
         .height = height,
-        .next_i = std.atomic.Value(usize).init(0),
-        .p1 = .{ 0, 0, 0, 0, 0, 0 },
-        .p2 = .{ 0, 0, 0, 0, 0, 0 },
+        .step = if (num_trees < 256) 1 else 12,
+        .p1 = @splat(0),
+        .p2 = @splat(0),
     };
 
     if (num_trees < 256) {
@@ -197,7 +199,7 @@ pub fn solve(raw_input: []const u8) Result {
 
     var part_one: u32 = 0;
     var part_two: u32 = 0;
-    for (0..6) |t| {
+    for (0..12) |t| {
         part_one += ctx.p1[t];
         part_two += ctx.p2[t];
     }

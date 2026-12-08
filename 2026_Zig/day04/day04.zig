@@ -87,9 +87,9 @@ const NUM_THREADS = 6;
 
 const WorkerCtx = struct {
     chunks: [NUM_THREADS][]const u8 = undefined,
-    p1: [NUM_THREADS]usize = .{ 0, 0, 0, 0, 0, 0 },
+    p1: [NUM_THREADS]usize = @splat(0),
     flat_bufs: [NUM_THREADS][8192]u8 = undefined,
-    flat_lens: [NUM_THREADS]usize = .{ 0, 0, 0, 0, 0, 0 },
+    flat_lens: [NUM_THREADS]usize = @splat(0),
 
     fn run(self: *WorkerCtx, tid: usize) void {
         const slice = self.chunks[tid];
