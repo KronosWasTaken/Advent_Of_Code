@@ -222,7 +222,7 @@ pub fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    const io = std.Io.Threaded.global_single_threaded.io();
+    var timer = try std.time.Timer.start();
 
     const warmup_iters = 50;
     for (0..warmup_iters) |_| {
@@ -230,15 +230,15 @@ pub fn main() !void {
     }
 
     const iters = 500;
-    const start = std.Io.Clock.awake.now(io);
+    const start = timer.read();
     var result: Result = undefined;
     for (0..iters) |_| {
         result = solve(input);
         std.mem.doNotOptimizeAway(result);
     }
-    const end = std.Io.Clock.awake.now(io);
+    const end = timer.read();
 
-    const elapsed_ns = start.durationTo(end).nanoseconds;
+    const elapsed_ns = end - start;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / (1000.0 * @as(f64, iters));
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

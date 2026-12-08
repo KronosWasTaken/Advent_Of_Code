@@ -5,35 +5,42 @@ const Result = struct {
     p2: usize,
 };
 
-const TileCoord = struct {
-    q: i32,
-    r: i32,
-};
+const HEIGHT: usize = 256;
+const R_OFFSET: i32 = 128;
+const Q_OFFSET: i32 = 128;
+const RowVec = @Vector(4, u64);
 
-const ParseResult = struct {
-    coords: []TileCoord,
-    min_q: i32,
-    max_q: i32,
-    min_r: i32,
-    max_r: i32,
-};
+inline fn fullAdder(a: RowVec, b: RowVec, c: RowVec) struct { sum: RowVec, carry: RowVec } {
+    const ab = a ^ b;
+    return .{
+        .sum = ab ^ c,
+        .carry = (a & b) | (ab & c),
+    };
+}
 
-fn parsePaths(input: []const u8, allocator: std.mem.Allocator) ParseResult {
+inline fn shiftEast(v: RowVec) RowVec {
+    const zero: RowVec = @splat(0);
+    const hi = @shuffle(u64, v, zero, [4]i32{ 1, 2, 3, -1 });
+    return (v >> @splat(1)) | (hi << @splat(63));
+}
+
+inline fn shiftWest(v: RowVec) RowVec {
+    const zero: RowVec = @splat(0);
+    const lo = @shuffle(u64, v, zero, [4]i32{ -1, 0, 1, 2 });
+    return (v << @splat(1)) | (lo >> @splat(63));
+}
+
+fn solve(input: []const u8) Result {
+    var grid_a: [HEIGHT][4]u64 = std.mem.zeroes([HEIGHT][4]u64);
+    var grid_b: [HEIGHT][4]u64 = std.mem.zeroes([HEIGHT][4]u64);
+
+    var min_r: usize = HEIGHT - 2;
+    var max_r: usize = 1;
+
     var i: usize = 0;
-    var q: i32 = 0;
-    var r: i32 = 0;
-
-    var coords = std.ArrayListUnmanaged(TileCoord){};
-    errdefer coords.deinit(allocator);
-    var min_q: i32 = 0;
-    var max_q: i32 = 0;
-    var min_r: i32 = 0;
-    var max_r: i32 = 0;
-    var initialized = false;
-
     while (i < input.len) {
-        q = 0;
-        r = 0;
+        var q: i32 = Q_OFFSET;
+        var r: i32 = R_OFFSET;
         while (i < input.len and input[i] != '\n') {
             const c = input[i];
             if (c == 'e') {
@@ -43,22 +50,12 @@ fn parsePaths(input: []const u8, allocator: std.mem.Allocator) ParseResult {
                 q -= 1;
                 i += 1;
             } else if (c == 's') {
-                const next = input[i + 1];
-                if (next == 'e') {
-                    r += 1;
-                } else {
-                    q -= 1;
-                    r += 1;
-                }
+                r += 1;
+                if (input[i + 1] == 'w') q -= 1;
                 i += 2;
             } else if (c == 'n') {
-                const next = input[i + 1];
-                if (next == 'e') {
-                    q += 1;
-                    r -= 1;
-                } else {
-                    r -= 1;
-                }
+                r -= 1;
+                if (input[i + 1] == 'e') q += 1;
                 i += 2;
             } else {
                 i += 1;
@@ -66,120 +63,80 @@ fn parsePaths(input: []const u8, allocator: std.mem.Allocator) ParseResult {
         }
         if (i < input.len and input[i] == '\n') i += 1;
 
-        coords.append(allocator, .{ .q = q, .r = r }) catch unreachable;
-        if (!initialized) {
-            min_q = q;
-            max_q = q;
-            min_r = r;
-            max_r = r;
-            initialized = true;
-        } else {
-            min_q = @min(min_q, q);
-            max_q = @max(max_q, q);
-            min_r = @min(min_r, r);
-            max_r = @max(max_r, r);
-        }
+        const row: usize = @intCast(r);
+        const col: usize = @intCast(q);
+        const w: usize = col >> 6;
+        const bit: u6 = @intCast(col & 63);
+        grid_a[row][w] ^= (@as(u64, 1) << bit);
+
+        if (row < min_r) min_r = row;
+        if (row > max_r) max_r = row;
     }
 
-    return .{
-        .coords = coords.toOwnedSlice(allocator) catch unreachable,
-        .min_q = min_q,
-        .max_q = max_q,
-        .min_r = min_r,
-        .max_r = max_r,
-    };
-}
-
-fn solve(input: []const u8) Result {
-    const allocator = std.heap.page_allocator;
-    const parsed = parsePaths(input, allocator);
-    defer allocator.free(parsed.coords);
-
-    const margin: i32 = 101;
-    const width: usize = @intCast(parsed.max_q - parsed.min_q + 1 + 2 * margin);
-    const height: usize = @intCast(parsed.max_r - parsed.min_r + 1 + 2 * margin);
-
-    var arena = std.heap.ArenaAllocator.init(allocator);
-    defer arena.deinit();
-    const arena_alloc = arena.allocator();
-
-    var state = arena_alloc.alloc(u8, width * height) catch unreachable;
-    var active = std.ArrayListUnmanaged(usize){};
-    var counts = arena_alloc.alloc(u8, width * height) catch unreachable;
-    var candidates = std.ArrayListUnmanaged(usize){};
-    var next_active = std.ArrayListUnmanaged(usize){};
-
-    @memset(state, 0);
-    @memset(counts, 0);
-
-    const q_offset: i32 = margin - parsed.min_q;
-    const r_offset: i32 = margin - parsed.min_r;
-
-    for (parsed.coords) |coord| {
-        const col: usize = @intCast(coord.q + q_offset);
-        const row: usize = @intCast(coord.r + r_offset);
-        const index = row * width + col;
-        if (state[index] == 1) {
-            state[index] = 0;
-        } else {
-            state[index] = 1;
-        }
+    var part1: usize = 0;
+    for (min_r..max_r + 1) |row| {
+        const v: RowVec = grid_a[row];
+        part1 += @reduce(.Add, @popCount(v));
     }
 
-    for (state, 0..) |value, index| {
-        if (value == 1) active.append(arena_alloc, index) catch unreachable;
-    }
-
-    const part1 = active.items.len;
+    var cur_grid = &grid_a;
+    var next_grid = &grid_b;
 
     var day: usize = 0;
     while (day < 100) : (day += 1) {
-        @memset(counts, 0);
-        candidates.items.len = 0;
-        next_active.items.len = 0;
+        const r_start = min_r - 1;
+        const r_end = max_r + 1;
 
-        for (active.items) |tile| {
-            const neighbors = [_]usize{
-                tile + 1,
-                tile - 1,
-                tile + width,
-                tile - width,
-                tile + 1 - width,
-                tile - 1 + width,
-            };
-            for (neighbors) |neighbor| {
-                const updated = counts[neighbor] + 1;
-                counts[neighbor] = updated;
-                if (updated == 2) {
-                    candidates.append(arena_alloc, neighbor) catch unreachable;
-                }
+        var new_min_r: usize = r_end;
+        var new_max_r: usize = r_start;
+
+        var above: RowVec = cur_grid[r_start - 1];
+        var mid: RowVec = cur_grid[r_start];
+
+        var row = r_start;
+        while (row <= r_end) : (row += 1) {
+            const below: RowVec = cur_grid[row + 1];
+
+            const e = shiftEast(mid);
+            const west = shiftWest(mid);
+            const sw = shiftWest(below);
+            const ne = shiftEast(above);
+
+            const fa1 = fullAdder(e, west, below);
+            const fa2 = fullAdder(sw, above, ne);
+            const b0 = fa1.sum ^ fa2.sum;
+            const c3 = fa1.sum & fa2.sum;
+            const fa3 = fullAdder(fa1.carry, fa2.carry, c3);
+            const b1 = fa3.sum;
+            const b2 = fa3.carry;
+
+            const next_v = ~b2 & (b0 ^ b1) & (b1 | mid);
+            next_grid[row] = next_v;
+
+            if (@reduce(.Or, next_v) != 0) {
+                if (row < new_min_r) new_min_r = row;
+                if (row > new_max_r) new_max_r = row;
             }
+
+            above = mid;
+            mid = below;
         }
 
-        for (active.items) |tile| {
-            const count = counts[tile];
-            if (count == 1 or count == 2) {
-                next_active.append(arena_alloc, tile) catch unreachable;
-            }
-        }
+        min_r = new_min_r;
+        max_r = new_max_r;
 
-        for (candidates.items) |tile| {
-            if (state[tile] == 0 and counts[tile] == 2) {
-                next_active.append(arena_alloc, tile) catch unreachable;
-            }
-        }
-
-        @memset(state, 0);
-        for (next_active.items) |tile| {
-            state[tile] = 1;
-        }
-
-        const temp = active;
-        active = next_active;
-        next_active = temp;
+        const tmp = cur_grid;
+        cur_grid = next_grid;
+        next_grid = tmp;
     }
 
-    return .{ .p1 = part1, .p2 = active.items.len };
+    var part2: usize = 0;
+    for (min_r..max_r + 1) |row| {
+        const v: RowVec = cur_grid[row];
+        part2 += @reduce(.Add, @popCount(v));
+    }
+
+    return .{ .p1 = part1, .p2 = part2 };
 }
 
 pub fn main() !void {
@@ -187,7 +144,8 @@ pub fn main() !void {
     var timer = try std.time.Timer.start();
     const start = timer.read();
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const end = timer.read();
+    const elapsed_ns = end - start;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

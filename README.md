@@ -34,14 +34,14 @@ The following table summarizes total execution times for all 25 days of each yea
 | 2017 | 106.38 ms | [2017_Zig/benchmark.md](2017_Zig/benchmark.md) |
 | 2018 | 92.09 ms | [2018_Zig/benchmark.md](2018_Zig/benchmark.md) |
 | 2019 | 39.23 ms | [2019_Zig/benchmark.md](2019_Zig/benchmark.md) |
-| 2020 | 389.96 ms | [2020_Zig/benchmark.md](2020_Zig/benchmark.md) |
+| 2020 | 365.29 ms | [2020_Zig/benchmark.md](2020_Zig/benchmark.md) |
 | 2021 | 17.82 ms | [2021_Zig/benchmark.md](2021_Zig/benchmark.md) |
 | 2022 | 14.99 ms | [2022_Zig/benchmark.md](2022_Zig/benchmark.md) |
 | 2023 | 11.22 ms | [2023_Zig/benchmark.md](2023_Zig/benchmark.md) |
 | 2024 | 10.02 ms | [2024_Zig/benchmark.md](2024_Zig/benchmark.md) |
 | 2025 | 2.85 ms | [2025_Zig/benchmark.md](2025_Zig/benchmark.md) |
 | 2026 | 0.25 ms | [2026_Zig/benchmark.md](2026_Zig/benchmark.md) |
-| **Total** | **823.52 ms (0.82 s)** | |
+| **Total** | **798.85 ms (0.80 s)** | |
 
 ---
 
@@ -64,7 +64,7 @@ Benchmarks for 2015-2025 were collected on the following system. Each day's time
 ## Build and Execution Guide
 
 ### Zig Solutions
-These solutions (2015-2025) were built with Zig `0.15.2`.
+These solutions (2015-2026) were built with Zig `0.15.2`.
 
 To compile and execute a Zig-based solution, navigate to the day's directory and run:
 

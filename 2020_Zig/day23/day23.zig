@@ -6,123 +6,116 @@ const Result = struct {
 };
 
 const Cup = u32;
+const max_p2: u32 = 1_000_000;
 
-fn parseInput(allocator: std.mem.Allocator, input: []const u8) ![]Cup {
-    var list = std.ArrayListUnmanaged(Cup){};
-    errdefer list.deinit(allocator);
-
+fn parseInput(buf: []Cup, input: []const u8) []Cup {
+    var len: usize = 0;
     for (input) |char| {
         if (char >= '1' and char <= '9') {
-            try list.append(allocator, @as(Cup, char - '0'));
+            buf[len] = @as(Cup, char - '0');
+            len += 1;
         }
     }
-
-    return list.toOwnedSlice(allocator);
+    return buf[0..len];
 }
 
-fn play(cups: []Cup, start: usize, rounds: usize) void {
+inline fn play(cups: [*]Cup, start: Cup, comptime max: Cup, comptime rounds: usize) void {
     @setRuntimeSafety(false);
-    var current = start;
-    const max = cups.len - 1;
+    var current: Cup = start;
 
     var i: usize = 0;
     while (i < rounds) : (i += 1) {
-        const a = @as(usize, cups[current]);
-        const b = @as(usize, cups[a]);
-        const c = @as(usize, cups[b]);
-        const next_cur = @as(usize, cups[c]);
+        const a = cups[current];
+        const b = cups[a];
+        const c = cups[b];
+        const next_cur = cups[c];
 
-        var dest = current - 1;
-        if (dest == 0 or dest == a or dest == b or dest == c) {
-            if (dest == 0) {
-                dest = max;
-            }
-            while (dest == a or dest == b or dest == c) {
-                dest -= 1;
-                if (dest == 0) {
-                    dest = max;
-                }
-            }
+        var dest: Cup = if (current > 1) current - 1 else max;
+        while (dest == a or dest == b or dest == c) {
+            dest = if (dest > 1) dest - 1 else max;
         }
 
-        cups[current] = @intCast(next_cur);
+        cups[current] = next_cur;
         cups[c] = cups[dest];
-        cups[dest] = @intCast(a);
+        cups[dest] = a;
         current = next_cur;
     }
 }
 
-fn part1(input: []const Cup, allocator: std.mem.Allocator) !usize {
-    const start = @as(usize, input[0]);
-    const cups = try allocator.alloc(Cup, 10);
-    defer allocator.free(cups);
-    @memset(cups, 0);
+fn part1(input: []const Cup) usize {
+    const start = input[0];
+    var cups: [10]Cup = @splat(0);
 
     var current = start;
     for (input[1..]) |next| {
         cups[current] = next;
-        current = @as(usize, next);
+        current = next;
     }
-    cups[current] = @intCast(start);
-    play(cups, start, 100);
+    cups[current] = start;
+    play(&cups, start, 9, 100);
 
     var value: usize = 0;
-    var x: usize = 1;
-    var i: usize = 0;
-    while (i < 8) : (i += 1) {
-        x = @as(usize, cups[x]);
+    var x: Cup = 1;
+    for (0..8) |_| {
+        x = cups[x];
         value = value * 10 + x;
     }
     return value;
 }
 
-fn part2(input: []const Cup, allocator: std.mem.Allocator) !usize {
-    const max: usize = 1_000_000;
-    const start = @as(usize, input[0]);
-    const cups = try allocator.alloc(Cup, max + 1);
-    defer allocator.free(cups);
+fn part2(input: []const Cup) usize {
+    const start = input[0];
+    const align_2m = comptime std.mem.Alignment.fromByteUnits(2 * 1024 * 1024);
+    const cups_slice = std.heap.page_allocator.alignedAlloc(Cup, align_2m, max_p2 + 8) catch unreachable;
+    defer std.heap.page_allocator.free(cups_slice);
+    _ = std.os.linux.madvise(@ptrCast(cups_slice.ptr), cups_slice.len * @sizeOf(Cup), std.os.linux.MADV.HUGEPAGE);
+    const cups: [*]Cup = cups_slice.ptr;
 
+    const Vec = @Vector(8, u32);
+    var v: Vec = .{ 1, 2, 3, 4, 5, 6, 7, 8 };
+    const step: Vec = @splat(8);
     var i: usize = 0;
-    while (i <= max) : (i += 1) {
-        cups[i] = @intCast(i + 1);
+    while (i <= max_p2) : (i += 8) {
+        cups_slice[i..][0..8].* = v;
+        v += step;
     }
 
     var current = start;
     for (input[1..]) |next| {
         cups[current] = next;
-        current = @as(usize, next);
+        current = next;
     }
     cups[current] = 10;
-    cups[max] = @intCast(start);
-    play(cups, start, 10_000_000);
+    cups[max_p2] = start;
+    play(cups, start, max_p2, 10_000_000);
 
-    const first = @as(usize, cups[1]);
-    const second = @as(usize, cups[first]);
+    const first: usize = cups[1];
+    const second: usize = cups[first];
     return first * second;
 }
 
-fn solve(input_data: []const u8) !Result {
-    const allocator = std.heap.page_allocator;
+fn solve(input_data: []const u8) Result {
+    var input_buf: [16]Cup = undefined;
+    const cups = parseInput(&input_buf, input_data);
+    if (cups.len == 0) return .{ .p1 = 0, .p2 = 0 };
 
-    const cups = try parseInput(allocator, input_data);
-    defer allocator.free(cups);
-    if (cups.len == 0) {
-        return .{ .p1 = 0, .p2 = 0 };
-    }
-
-    const p1 = try part1(cups, allocator);
-    const p2 = try part2(cups, allocator);
     return .{
-        .p1 = p1,
-        .p2 = p2,
+        .p1 = part1(cups),
+        .p2 = part2(cups),
     };
 }
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
     var timer = try std.time.Timer.start();
-    const result = try solve(input);
-    const elapsed_us = @as(f64, @floatFromInt(timer.read())) / 1000.0;
+
+    std.mem.doNotOptimizeAway(solve(input));
+
+    const start = timer.read();
+    var result = solve(input);
+    std.mem.doNotOptimizeAway(&result);
+    const elapsed_ns = timer.read() - start;
+    const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
 
     std.debug.print("Part 1: {}\nPart 2: {}\n", .{ result.p1, result.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});
