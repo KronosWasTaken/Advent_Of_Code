@@ -40,7 +40,7 @@ fn solve(input: []const u8) Result {
 
     var start_state: u8 = 0;
     var steps: u64 = 0;
-    var rules: [16]Rule = [_]Rule{.{}} ** 16;
+    var rules: [16]Rule = @splat(.{});
 
     var lines = std.mem.tokenizeAny(u8, input, "\r\n");
     var current_state: u8 = 0;
@@ -171,10 +171,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {} | Part 2: {}\n", .{ result.p1, result.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});

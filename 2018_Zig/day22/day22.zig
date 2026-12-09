@@ -23,7 +23,7 @@ fn scanCave(depth: i32, target_x: i32, target_y: i32, width: i32, height: i32, a
     
     for (grid) |*r| {
         r.erosion = 0;
-        r.minutes = [_]i32{std.math.maxInt(i32)} ** 3;
+        r.minutes = @splat(std.math.maxInt(i32));
     }
     
     
@@ -74,7 +74,7 @@ fn solve(input: []const u8) Result {
     const allocator = arena.allocator();
     
     
-    var nums = std.ArrayList(i32){};
+    var nums = std.ArrayList(i32).empty;
     defer nums.deinit(allocator);
     
     var i: usize = 0;
@@ -175,10 +175,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

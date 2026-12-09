@@ -75,10 +75,10 @@ fn solve(input: []const u8) Result {
     defer arena.deinit();
     const allocator = arena.allocator();
     
-    var bots = std.ArrayList(Nanobot){};
+    var bots = std.ArrayList(Nanobot).empty;
     defer bots.deinit(allocator);
     
-    var nums = std.ArrayList(i32){};
+    var nums = std.ArrayList(i32).empty;
     defer nums.deinit(allocator);
     
     var i: usize = 0;
@@ -125,8 +125,8 @@ fn solve(input: []const u8) Result {
     
     
     const SIZE: i32 = 1 << 29;
-    var pq = std.PriorityQueue(State, void, lessThan).init(allocator, {});
-    defer pq.deinit();
+    var pq = std.PriorityQueue(State, void, lessThan).empty;
+    defer pq.deinit(allocator);
     
     const initial_cube = Cube{ .x1 = -SIZE, .x2 = SIZE - 1, .y1 = -SIZE, .y2 = SIZE - 1, .z1 = -SIZE, .z2 = SIZE - 1 };
     var in_range: usize = 0;
@@ -134,7 +134,7 @@ fn solve(input: []const u8) Result {
         if (initial_cube.inRange(bot)) in_range += 1;
     }
     
-    pq.add(State{
+    pq.push(allocator, State{
         .in_range = in_range,
         .distance = initial_cube.closest(),
         .size = initial_cube.size(),
@@ -142,7 +142,7 @@ fn solve(input: []const u8) Result {
     }) catch unreachable;
     
     var part2: i32 = 0;
-    while (pq.removeOrNull()) |state| {
+    while (pq.pop()) |state| {
         if (state.cube.size() == 1) {
             part2 = state.cube.closest();
             break;
@@ -154,7 +154,7 @@ fn solve(input: []const u8) Result {
                 if (next_cube.inRange(bot)) next_in_range += 1;
             }
             
-            pq.add(State{
+            pq.push(allocator, State{
                 .in_range = next_in_range,
                 .distance = next_cube.closest(),
                 .size = next_cube.size(),
@@ -168,10 +168,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

@@ -41,7 +41,7 @@ fn parseAttackType(name: []const u8, type_map: *std.StringHashMap(u32)) u32 {
 }
 
 fn parseGroups(input: []const u8, allocator: std.mem.Allocator, type_map: *std.StringHashMap(u32)) std.ArrayList(Group) {
-    var groups = std.ArrayList(Group){};
+    var groups = std.ArrayList(Group).empty;
     
     var lines = std.mem.splitScalar(u8, input, '\n');
     var army: u8 = 0;
@@ -141,7 +141,7 @@ fn parseGroups(input: []const u8, allocator: std.mem.Allocator, type_map: *std.S
 const FightResult = enum { immune_win, infection_win, draw };
 
 fn simulate(groups_in: []const Group, boost: i32, allocator: std.mem.Allocator) struct { FightResult, i32 } {
-    var groups = std.ArrayList(Group){};
+    var groups = std.ArrayList(Group).empty;
     defer groups.deinit(allocator);
     
     for (groups_in) |g| {
@@ -153,13 +153,13 @@ fn simulate(groups_in: []const Group, boost: i32, allocator: std.mem.Allocator) 
     var turn: u32 = 1;
     while (turn < 10000) : (turn += 1) {
         
-        var attacks = std.ArrayList(?struct { usize, usize }){};
+        var attacks = std.ArrayList(?struct { usize, usize }).empty;
         defer attacks.deinit(allocator);
         attacks.resize(allocator, groups.items.len) catch unreachable;
         @memset(attacks.items, null);
         
         
-        var order = std.ArrayList(usize){};
+        var order = std.ArrayList(usize).empty;
         defer order.deinit(allocator);
         for (0..groups.items.len) |i| {
             if (groups.items[i].units > 0) {
@@ -291,10 +291,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

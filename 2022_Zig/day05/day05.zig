@@ -36,7 +36,7 @@ fn findSplit(input: []const u8) usize {
 }
 
 fn parseStacks(prefix: []const u8, allocator: std.mem.Allocator) ![]std.ArrayListUnmanaged(u8) {
-    var lines = std.ArrayListUnmanaged(Line){};
+    var lines = std.ArrayListUnmanaged(Line).empty;
     defer lines.deinit(allocator);
 
     var line_start: usize = 0;
@@ -65,7 +65,7 @@ fn parseStacks(prefix: []const u8, allocator: std.mem.Allocator) ![]std.ArrayLis
 
     const width: usize = if (lines.items.len > 0) ((lines.items[0].end - lines.items[0].start + 1) / 4) else 0;
     var stacks = try allocator.alloc(std.ArrayListUnmanaged(u8), width);
-    for (stacks) |*stack| stack.* = .{};
+    for (stacks) |*stack| stack.* = .empty;
 
     if (lines.items.len <= 1) return stacks;
     var row_index: usize = lines.items.len - 2;
@@ -155,7 +155,7 @@ fn parseMoves(suffix: []const u8, allocator: std.mem.Allocator) ![]Move {
 fn cloneStacks(stacks: []std.ArrayListUnmanaged(u8), allocator: std.mem.Allocator) ![]std.ArrayListUnmanaged(u8) {
     var clone = try allocator.alloc(std.ArrayListUnmanaged(u8), stacks.len);
     for (stacks, 0..) |stack, i| {
-        clone[i] = .{};
+        clone[i] = .empty;
         try clone[i].ensureTotalCapacity(allocator, stack.items.len);
         try clone[i].appendSlice(allocator, stack.items);
     }
@@ -221,10 +221,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {s}\n", .{result.p1});
     std.debug.print("Part 2: {s}\n", .{result.p2});

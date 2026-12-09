@@ -113,16 +113,17 @@ const PasswordMiner = struct {
     salt: []const u8,
     counter: std.atomic.Value(u32) = std.atomic.Value(u32).init(1000),
     is_active: std.atomic.Value(bool) = std.atomic.Value(bool).init(true),
-    matches: std.ArrayListUnmanaged(InterestingHash) = .{},
+    matches: std.ArrayListUnmanaged(InterestingHash) = .empty,
     positions_seen: u8 = 0,
-    lock: std.Thread.Mutex = .{},
+    lock: std.Io.Mutex = .init,
     allocator: std.mem.Allocator,
 
     fn recordMatch(self: *PasswordMiner, index: u32, word: u32) void {
         if ((word & 0xfffff000) != 0) return;
 
-        self.lock.lock();
-        defer self.lock.unlock();
+        const io = std.Io.Threaded.global_single_threaded.io();
+        self.lock.lockUncancelable(io);
+        defer self.lock.unlock(io);
 
         self.matches.append(self.allocator, .{
             .index = index,
@@ -151,7 +152,7 @@ fn miningWorker(miner: *PasswordMiner) void {
         var num_buf: [32]u8 = undefined;
         const formatted = std.fmt.bufPrint(&num_buf, "{s}{d}", .{ miner.salt, base_index }) catch continue;
 
-        var M: [16]Vec = [_]Vec{zero} ** 16;
+        var M: [16]Vec = @splat(zero);
         M[0] = m0;
         M[1] = m1;
         M[2] = @splat(std.mem.readInt(u32, formatted[8..12], .little));
@@ -204,7 +205,8 @@ pub fn main() !void {
     const salt = std.mem.trim(u8, raw, " \t\r\n.");
     const allocator = std.heap.page_allocator;
 
-    var timer = try std.time.Timer.start();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     var miner = PasswordMiner{
         .salt = salt,
         .allocator = allocator,
@@ -234,7 +236,7 @@ pub fn main() !void {
         pass1[i] = toHexChar(@as(u4, @truncate(miner.matches.items[i].digest_word >> 8)));
     }
 
-    var pass2 = [_]u8{0} ** 8;
+    var pass2: [8]u8 = @splat(0);
     var filled_count: usize = 0;
     for (miner.matches.items) |item| {
         const pos = @as(u4, @truncate(item.digest_word >> 8));
@@ -245,7 +247,7 @@ pub fn main() !void {
         }
     }
 
-    const elapsed_us = @as(f64, @floatFromInt(timer.read())) / 1000.0;
+    const elapsed_us = @as(f64, @floatFromInt(_timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds)) / 1000.0;
     std.debug.print("Part 1: {s} | Part 2: {s}\n", .{ pass1, pass2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});
 }

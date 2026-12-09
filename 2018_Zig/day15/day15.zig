@@ -132,7 +132,7 @@ fn attack(grid: []const ?usize, units: []const Unit, point: Point, kind: Kind) ?
 }
 
 fn fight(walls: [32]u32, elves_in: []const Point, goblins_in: []const Point, elf_attack_power: i32, part_two: bool, allocator: std.mem.Allocator) ?i32 {
-    var units = std.ArrayList(Unit){};
+    var units = std.ArrayList(Unit).empty;
     defer units.deinit(allocator);
     
     var elves_count = elves_in.len;
@@ -221,10 +221,10 @@ fn solve(input: []const u8) Result {
     defer arena.deinit();
     const allocator = arena.allocator();
     
-    var walls = [_]u32{0} ** 32;
-    var elves = std.ArrayList(Point){};
+    var walls: [32]u32 = @splat(0);
+    var elves = std.ArrayList(Point).empty;
     defer elves.deinit(allocator);
-    var goblins = std.ArrayList(Point){};
+    var goblins = std.ArrayList(Point).empty;
     defer goblins.deinit(allocator);
     
     var lines = std.mem.tokenizeScalar(u8, input, '\n');
@@ -257,10 +257,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

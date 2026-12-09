@@ -427,9 +427,9 @@ const Solver = struct {
         var have: usize = 0;
         var want: usize = 0;
 
-        var too_heavy = std.ArrayListUnmanaged(usize){};
+        var too_heavy = std.ArrayListUnmanaged(usize).empty;
         defer too_heavy.deinit(self.allocator);
-        var too_light = std.ArrayListUnmanaged(usize){};
+        var too_light = std.ArrayListUnmanaged(usize).empty;
         defer too_light.deinit(self.allocator);
 
         var step: usize = 1;
@@ -517,10 +517,10 @@ pub fn main() !void {
     var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
     defer arena.deinit();
 
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = try solve(input, arena.allocator());
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\nPart 2: {}\nTime: {d:.2} microseconds\n", .{ result.p1, result.p2, elapsed_us });
 }

@@ -212,9 +212,10 @@ pub fn main() !void {
     const starts = parseStartingValues(input);
     const allocator = std.heap.page_allocator;
 
-    var timer = try std.time.Timer.start();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     const res = try solve(allocator, starts.a, starts.b);
-    const elapsed_us = @as(f64, @floatFromInt(timer.read())) / 1000.0;
+    const elapsed_us = @as(f64, @floatFromInt(_timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds)) / 1000.0;
 
     std.debug.print("Part 1: {} | Part 2: {}\n", .{ res.p1, res.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});

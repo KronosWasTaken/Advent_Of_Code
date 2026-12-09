@@ -110,7 +110,7 @@ inline fn decade(comptime D: u32, q: u32, best: *[2]u32, one: u32) void {
     };
     const inc = @as(u32, 1) << (8 * (D - 5));
 
-    var M = [_]u32{0} ** 16;
+    var M: [16]u32 = @splat(0);
     M[0] = KEY0;
     M[1] = KEY1;
     M[2] = ascii4(p);
@@ -126,7 +126,7 @@ inline fn decade(comptime D: u32, q: u32, best: *[2]u32, one: u32) void {
     while (n < end) : (n += 10) {
         var m3s: [10]u32 = undefined;
         inline for (&m3s, 0..) |*x, k| x.* = m3 +% @as(u32, k) * inc;
-        const outs = stepsN(10, 3, 61, .{head} ** 10, &M, m3s, one);
+        const outs = stepsN(10, 3, 61, @splat(head), &M, m3s, one);
         inline for (outs, 0..) |o, k| record(o, n + @as(u32, k), best);
         m3 +%= 10 * inc;
     }
@@ -146,7 +146,7 @@ fn small(q: u32, best: *[2]u32, one: u32) void {
             w = (w << 8) | (0x30 + rest % 10);
             len += 1;
         }
-        var M = [_]u32{0} ** 16;
+        var M: [16]u32 = @splat(0);
         M[0] = KEY0;
         M[1] = KEY1;
         M[2] = @truncate(w);

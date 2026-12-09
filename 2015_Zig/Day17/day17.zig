@@ -29,8 +29,8 @@ inline fn solve(input: []const u8) struct { p1: u32, p2: u32 } {
     // Each table sits behind `pad` entries of its "nothing" value, so volume - item never
     // needs a bounds check. Volumes are walked downwards and each vector loads its sources
     // before storing, so every update reads the table as it was before this item.
-    var ways = [_]u32{0} ** (pad + slots); // subsets reaching each volume
-    var fewest = [_]u32{inf} ** (pad + slots); // fewest containers reaching each volume
+    var ways: [(pad + slots)]u32 = @splat(0); // subsets reaching each volume
+    var fewest: [(pad + slots)]u32 = @splat(inf); // fewest containers reaching each volume
     ways[pad] = 1;
     fewest[pad] = 0;
     for (items[0..count]) |item| {
@@ -74,10 +74,10 @@ inline fn solve(input: []const u8) struct { p1: u32, p2: u32 } {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(_io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {} | Part 2: {}\n", .{ result.p1, result.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});

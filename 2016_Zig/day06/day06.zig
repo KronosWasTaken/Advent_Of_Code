@@ -2,9 +2,10 @@ const std = @import("std");
 const Result = struct { p1: [16]u8, p2: [16]u8, p1_len: usize, p2_len: usize };
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     const result = solve(input);
-    const elapsed_us = @as(f64, @floatFromInt(timer.read())) / 1000.0;
+    const elapsed_us = @as(f64, @floatFromInt(_timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds)) / 1000.0;
     std.debug.print("Part 1: {s} | Part 2: {s}\n", .{ result.p1[0..result.p1_len], result.p2[0..result.p2_len] });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});
 }
@@ -16,9 +17,10 @@ fn old_main() !void {
     defer file.close();
     const input = try file.readToEndAlloc(allocator, 1024 * 1024);
     defer allocator.free(input);
-    var timer = try std.time.Timer.start();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     const result = try solve(allocator, input);
-    const elapsed_us = @as(f64, @floatFromInt(timer.read())) / 1000.0;
+    const elapsed_us = @as(f64, @floatFromInt(_timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds)) / 1000.0;
     std.debug.print("Part 1: {s} | Part 2: {s}\n", .{ result.p1, result.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});
     allocator.free(result.p1);
@@ -36,7 +38,7 @@ fn solve(input: []const u8) Result {
     var msg1: [16]u8 = undefined;
     var msg2: [16]u8 = undefined;
     for (0..width) |col| {
-        var freq = [_]u16{0} ** 26;
+        var freq: [26]u16 = @splat(0);
         var offset = col;
         while (offset < input.len) : (offset += stride) {
             const c = input[offset];

@@ -14,7 +14,7 @@ const Cell = struct {
 
 fn solve(input: []const u8, allocator: std.mem.Allocator) Result {
     
-    var coords = std.ArrayList(Point){};
+    var coords = std.ArrayList(Point).empty;
     defer coords.deinit(allocator);
     
     var i: usize = 0;
@@ -72,9 +72,9 @@ fn solve(input: []const u8, allocator: std.mem.Allocator) Result {
     defer allocator.free(grid);
     @memset(grid, Cell{ .id = 0, .distance = 0 });
     
-    var frontier = std.ArrayList(Point){};
+    var frontier = std.ArrayList(Point).empty;
     defer frontier.deinit(allocator);
-    var next = std.ArrayList(Point){};
+    var next = std.ArrayList(Point).empty;
     defer next.deinit(allocator);
     
     
@@ -191,7 +191,7 @@ fn solve(input: []const u8, allocator: std.mem.Allocator) Result {
     const SAFE = 10000;
     const n_points: i32 = @intCast(coords.items.len);
     
-    var x_extended = std.ArrayList(i32){};
+    var x_extended = std.ArrayList(i32).empty;
     defer x_extended.deinit(allocator);
     for (x_dist) |d| x_extended.append(allocator, d) catch unreachable;
     
@@ -205,7 +205,7 @@ fn solve(input: []const u8, allocator: std.mem.Allocator) Result {
     }
     std.mem.sort(i32, x_extended.items, {}, comptime std.sort.asc(i32));
     
-    var y_extended = std.ArrayList(i32){};
+    var y_extended = std.ArrayList(i32).empty;
     defer y_extended.deinit(allocator);
     for (y_dist) |d| y_extended.append(allocator, d) catch unreachable;
     
@@ -239,14 +239,14 @@ fn solve(input: []const u8, allocator: std.mem.Allocator) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+    var gpa = std.heap.DebugAllocator(.{}){};
     defer _ = gpa.deinit();
     const allocator = gpa.allocator();
     
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input, allocator);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

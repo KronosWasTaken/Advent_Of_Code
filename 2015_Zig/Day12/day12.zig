@@ -76,7 +76,7 @@ inline fn solve(input: []const u8) struct { p1: i32, p2: i32 } {
         if (input.len - base >= 64) {
             v = input[base..][0..64].*;
         } else {
-            var block = [_]u8{0} ** 64;
+            var block: [64]u8 = @splat(0);
             @memcpy(block[0 .. input.len - base], input[base..]);
             v = block;
         }
@@ -131,11 +131,11 @@ inline fn solve(input: []const u8) struct { p1: i32, p2: i32 } {
 pub fn main() !void {
     // Zero padding keeps the fixed-size reads past the last event inside the buffer; zero is
     // never an event byte.
-    const input = @embedFile("input.txt") ++ [_]u8{0} ** 16;
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const input = @embedFile("input.txt") ++ @as([16]u8, @splat(0));
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(_io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {} | Part 2: {}\n", .{ result.p1, result.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});

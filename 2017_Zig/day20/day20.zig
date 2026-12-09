@@ -28,7 +28,7 @@ inline fn manhattan(v: Vec3) u64 {
 }
 fn solve(input: []const u8) Result {
     const gpa = std.heap.c_allocator;
-    var particles: std.ArrayList(Particle) = .{};
+    var particles: std.ArrayList(Particle) = .empty;
     defer particles.deinit(gpa);
     var lines = std.mem.tokenizeAny(u8, input, "\r\n");
     while (lines.next()) |line| {
@@ -99,10 +99,10 @@ fn solve(input: []const u8) Result {
 }
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {} | Part 2: {}\n", .{ result.p1, result.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});

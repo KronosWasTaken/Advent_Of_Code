@@ -12,8 +12,8 @@ const Lines = [_][2]usize{
 };
 
 fn solve(input: []const u8) Result {
-    var number_to_turn: [100]usize = [_]usize{0} ** 100;
-    var turn_to_number: [100]usize = [_]usize{0} ** 100;
+    var number_to_turn: [100]usize = @splat(0);
+    var turn_to_number: [100]usize = @splat(0);
 
     var i: usize = 0;
     var turn: usize = 0;
@@ -98,10 +98,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

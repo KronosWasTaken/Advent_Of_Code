@@ -208,7 +208,7 @@ fn parseIntcode(input: []const u8, allocator: std.mem.Allocator) ![]i64 {
 }
 
 pub fn main() !void {
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+    var gpa = std.heap.DebugAllocator(.{}){};
     defer _ = gpa.deinit();
     const allocator = gpa.allocator();
 
@@ -216,8 +216,8 @@ pub fn main() !void {
     const code = try parseIntcode(input, allocator);
     defer allocator.free(code);
 
-    var timer = try std.time.Timer.start();
-    const start_time = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start_time = std.Io.Clock.awake.now(io);
 
     var computer = try Computer.init(allocator, code);
     defer computer.deinit();
@@ -229,7 +229,7 @@ pub fn main() !void {
     const part1 = o2dist - 2;
     const part2 = max_spread - 2;
 
-    const elapsed_ns = timer.read() - start_time;
+    const elapsed_ns = start_time.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
 
     std.debug.print("Part 1: {}\n", .{part1});

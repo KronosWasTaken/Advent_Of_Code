@@ -55,7 +55,7 @@ fn parseLights(lights_str: []const u8) u16 {
 
 fn parseButtons(buttons_str: []const u8) []u16 {
     const allocator = std.heap.c_allocator;
-    var buttons = std.ArrayListUnmanaged(u16){};
+    var buttons = std.ArrayListUnmanaged(u16).empty;
 
     var iter = std.mem.splitSequence(u8, buttons_str, ") (");
     while (iter.next()) |button_str| {
@@ -74,7 +74,7 @@ fn parseButtons(buttons_str: []const u8) []u16 {
 
 fn parseJoltages(joltages_str: []const u8) []i32 {
     const allocator = std.heap.c_allocator;
-    var joltages = std.ArrayListUnmanaged(i32){};
+    var joltages = std.ArrayListUnmanaged(i32).empty;
 
     var nums = std.mem.tokenizeScalar(u8, joltages_str, ',');
     while (nums.next()) |num| {
@@ -190,7 +190,7 @@ fn configureJoltages(buttons: []const u16, joltages: []const i32) i32 {
         if (j > max_value) max_value = j;
     }
 
-    var vars = std.ArrayListUnmanaged(usize){};
+    var vars = std.ArrayListUnmanaged(usize).empty;
     defer vars.deinit(std.heap.c_allocator);
 
     var loop_idx: usize = pivot;
@@ -331,10 +331,10 @@ fn solveRec(
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

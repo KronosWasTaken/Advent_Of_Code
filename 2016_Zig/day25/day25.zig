@@ -1,16 +1,11 @@
 const std = @import("std");
 const Result = struct { p1: u32, p2: []const u8 };
 pub fn main() !void {
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
-    defer _ = gpa.deinit();
-    const allocator = gpa.allocator();
-    const file = try std.fs.cwd().openFile("input.txt", .{});
-    defer file.close();
-    const input = try file.readToEndAlloc(allocator, 1024 * 1024);
-    defer allocator.free(input);
-    var timer = try std.time.Timer.start();
+    const input = @embedFile("input.txt");
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     const result = solve(input);
-    const elapsed_us = @as(f64, @floatFromInt(timer.read())) / 1000.0;
+    const elapsed_us = @as(f64, @floatFromInt(_timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds)) / 1000.0;
     std.debug.print("Part 1: {} | Part 2: {s}\n", .{ result.p1, result.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});
 }

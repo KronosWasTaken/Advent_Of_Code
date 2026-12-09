@@ -51,7 +51,7 @@ fn part2(disk: []const usize, allocator: std.mem.Allocator) !usize {
     var block: usize = 0;
     var checksum: usize = 0;
     var free: [10]std.ArrayListUnmanaged(usize) = undefined;
-    for (&free) |*list| list.* = .{};
+    for (&free) |*list| list.* = .empty;
     defer for (&free) |*list| list.deinit(allocator);
 
     for (disk, 0..) |size, index| {
@@ -117,7 +117,7 @@ fn part2(disk: []const usize, allocator: std.mem.Allocator) !usize {
 }
 
 fn solve(input: []const u8, allocator: std.mem.Allocator) !Result {
-    var disk_list: std.ArrayListUnmanaged(usize) = .{};
+    var disk_list: std.ArrayListUnmanaged(usize) = .empty;
     defer disk_list.deinit(allocator);
 
     for (input) |ch| {
@@ -134,10 +134,10 @@ fn solve(input: []const u8, allocator: std.mem.Allocator) !Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = try solve(input, std.heap.c_allocator);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

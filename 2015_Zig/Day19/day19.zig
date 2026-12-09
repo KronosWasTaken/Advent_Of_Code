@@ -33,7 +33,7 @@ fn solve(input: []const u8) struct { p1: u32, p2: u32 } {
 
     // Zero padding lets the 16-byte window loads and the pattern matches run past the
     // molecule end; zero is never a letter, so no match can start beyond it.
-    var mol = [_]u8{0} ** (max_molecule + 32);
+    var mol: [(max_molecule + 32)]u8 = @splat(0);
     @memcpy(mol[0..n], molecule);
 
     // Powers of the base up to the longest candidate, built here rather than read from an
@@ -48,7 +48,7 @@ fn solve(input: []const u8) struct { p1: u32, p2: u32 } {
     // Polynomial hashes mod 2^64 can in principle collide, but for molecules this short
     // a collision among the candidates is negligibly unlikely; the answer is checked against
     // the exact distinct count.
-    var set = [_]u64{0} ** 1024;
+    var set: [1024]u64 = @splat(0);
     var p1: u32 = 0;
 
     for (reps) |rep| {
@@ -100,10 +100,10 @@ fn solve(input: []const u8) struct { p1: u32, p2: u32 } {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(_io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {} | Part 2: {}\n", .{ result.p1, result.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});

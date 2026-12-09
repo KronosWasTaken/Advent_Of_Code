@@ -23,9 +23,9 @@ fn parse(input: []const u8, alloc: std.mem.Allocator) [4]u32 {
 
     var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |raw_line| {
-        const line = std.mem.trimRight(u8, raw_line, "\r");
+        const line = std.mem.trimEnd(u8, raw_line, "\r");
         if (line.len == 0) continue;
-        var tokens = std.ArrayListUnmanaged([]const u8){};
+        var tokens = std.ArrayListUnmanaged([]const u8).empty;
         defer tokens.deinit(alloc);
         var idx: usize = 0;
         while (nextToken(line, &idx)) |tok| tokens.append(alloc, tok) catch {};
@@ -37,9 +37,9 @@ fn parse(input: []const u8, alloc: std.mem.Allocator) [4]u32 {
         kind.put(alloc, key, !std.mem.startsWith(u8, line, "&")) catch {};
     }
 
-    var todo = std.ArrayListUnmanaged(Entry){};
+    var todo = std.ArrayListUnmanaged(Entry).empty;
     defer todo.deinit(alloc);
-    var numbers = std.ArrayListUnmanaged(u32){};
+    var numbers = std.ArrayListUnmanaged(u32).empty;
     defer numbers.deinit(alloc);
 
     const broadcaster = node.get("broadcaster") orelse &[_][]const u8{};
@@ -109,10 +109,10 @@ pub fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

@@ -140,7 +140,7 @@ fn stretchMd5Simd(h: *[4]Vec) void {
 
 fn md5Scalar(msg: []const u8, out: *[4]u32) void {
     @setRuntimeSafety(false);
-    var block = [_]u8{0} ** 64;
+    var block: [64]u8 = @splat(0);
     @memcpy(block[0..msg.len], msg);
     block[msg.len] = 0x80;
     std.mem.writeInt(u32, block[56..60], @intCast(msg.len * 8), .little);
@@ -234,17 +234,18 @@ const KeyFinder = struct {
     index_cursor: std.atomic.Value(u32) = std.atomic.Value(u32).init(0),
     is_active: std.atomic.Value(bool) = std.atomic.Value(bool).init(true),
 
-    candidates: std.ArrayListUnmanaged(CandidateKey) = .{},
-    quintuplets: std.ArrayListUnmanaged(QuintupletEntry) = .{},
+    candidates: std.ArrayListUnmanaged(CandidateKey) = .empty,
+    quintuplets: std.ArrayListUnmanaged(QuintupletEntry) = .empty,
     confirmed_keys: std.AutoHashMapUnmanaged(u32, void) = .{},
-    mutex: std.Thread.Mutex = .{},
+    mutex: std.Io.Mutex = .init,
     allocator: std.mem.Allocator,
 
     fn recordPattern(self: *KeyFinder, index: u32, pattern: PatternResult) void {
         if (pattern.triplet == null and pattern.quintuplets == 0) return;
 
-        self.mutex.lock();
-        defer self.mutex.unlock();
+        const io = std.Io.Threaded.global_single_threaded.io();
+        self.mutex.lockUncancelable(io);
+        defer self.mutex.unlock(io);
 
         if (pattern.triplet) |char| {
             self.candidates.append(self.allocator, .{ .index = index, .char = char }) catch {};
@@ -375,10 +376,11 @@ pub fn main() !void {
     const salt = std.mem.trim(u8, raw, "\r\n ");
     const allocator = std.heap.page_allocator;
 
-    var timer = try std.time.Timer.start();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     const p1 = try solveKeypad(allocator, salt, false);
     const p2 = try solveKeypad(allocator, salt, true);
-    const elapsed_us = @as(f64, @floatFromInt(timer.read())) / 1000.0;
+    const elapsed_us = @as(f64, @floatFromInt(_timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds)) / 1000.0;
 
     std.debug.print("Part 1: {} | Part 2: {}\n", .{ p1, p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});

@@ -15,7 +15,7 @@ fn lcm(a: u32, b: u32) u32 {
 }
 fn solve(input: []const u8) Result {
     const gpa = std.heap.c_allocator;
-    var layers: std.ArrayList([2]u32) = .{};
+    var layers: std.ArrayList([2]u32) = .empty;
     defer layers.deinit(gpa);
     var lines = std.mem.tokenizeAny(u8, input, "\r\n");
     while (lines.next()) |line| {
@@ -38,9 +38,9 @@ fn solve(input: []const u8) Result {
             p1 += depth * range;
         }
     }
-    var current: std.ArrayList(u32) = .{};
+    var current: std.ArrayList(u32) = .empty;
     defer current.deinit(gpa);
-    var next: std.ArrayList(u32) = .{};
+    var next: std.ArrayList(u32) = .empty;
     defer next.deinit(gpa);
     current.append(gpa, 1) catch unreachable;
     var current_lcm: u32 = 1;
@@ -69,9 +69,10 @@ fn solve(input: []const u8) Result {
 }
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     const result = solve(input);
-    const elapsed_ns = timer.read();
+    const elapsed_ns = _timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     const avg_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

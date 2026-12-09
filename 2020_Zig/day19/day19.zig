@@ -179,7 +179,7 @@ fn solve(input: []const u8) Result {
     var part1: usize = 0;
     var part2: usize = 0;
 
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+    var gpa = std.heap.DebugAllocator(.{}){};
     const allocator = gpa.allocator();
     defer {
         _ = gpa.deinit();
@@ -187,7 +187,7 @@ fn solve(input: []const u8) Result {
 
     var memo: [640]std.ArrayListUnmanaged(Word) = undefined;
     var built: [640]bool = undefined;
-    for (&memo) |*list| list.* = .{};
+    for (&memo) |*list| list.* = .empty;
     for (&built) |*flag| flag.* = false;
     defer {
         for (&memo) |*list| list.deinit(allocator);
@@ -198,8 +198,8 @@ fn solve(input: []const u8) Result {
 
     var use_optimized = false;
     var use_complement = false;
-    var mask_42: [1 << 16]bool = [_]bool{false} ** (1 << 16);
-    var mask_31: [1 << 16]bool = [_]bool{false} ** (1 << 16);
+    var mask_42: [1 << 16]bool = @splat(false);
+    var mask_31: [1 << 16]bool = @splat(false);
     var chunk_len: usize = 0;
 
     if (words_42) |w42| {
@@ -297,10 +297,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

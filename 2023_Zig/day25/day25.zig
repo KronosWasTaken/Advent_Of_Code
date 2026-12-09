@@ -15,7 +15,7 @@ fn perfectHash(lookup: []usize, nodes: *std.ArrayListUnmanaged(std.ArrayListUnma
     if (index == std.math.maxInt(usize)) {
         index = nodes.items.len;
         lookup[hash] = index;
-        nodes.append(std.heap.page_allocator, std.ArrayListUnmanaged(usize){}) catch {};
+        nodes.append(std.heap.page_allocator, std.ArrayListUnmanaged(usize).empty) catch {};
     }
     return index;
 }
@@ -23,12 +23,12 @@ fn perfectHash(lookup: []usize, nodes: *std.ArrayListUnmanaged(std.ArrayListUnma
 fn parse(input: []const u8, alloc: std.mem.Allocator) Input {
     const lookup = alloc.alloc(usize, 26 * 26 * 26) catch return .{ .edges = &[_]usize{}, .nodes = &[_][2]usize{} };
     @memset(lookup, std.math.maxInt(usize));
-    var adj = std.ArrayListUnmanaged(std.ArrayListUnmanaged(usize)){};
+    var adj = std.ArrayListUnmanaged(std.ArrayListUnmanaged(usize)).empty;
     adj.ensureTotalCapacity(alloc, 2000) catch {};
 
     var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |raw_line| {
-        const line = std.mem.trimRight(u8, raw_line, "\r");
+        const line = std.mem.trimEnd(u8, raw_line, "\r");
         if (line.len == 0) continue;
         const first = perfectHash(lookup, &adj, line[0..3]);
         var idx: usize = 5;
@@ -39,8 +39,8 @@ fn parse(input: []const u8, alloc: std.mem.Allocator) Input {
         }
     }
 
-    var edges = std.ArrayListUnmanaged(usize){};
-    var nodes = std.ArrayListUnmanaged([2]usize){};
+    var edges = std.ArrayListUnmanaged(usize).empty;
+    var nodes = std.ArrayListUnmanaged([2]usize).empty;
     for (adj.items) |list| {
         const start = edges.items.len;
         edges.appendSlice(alloc, list.items) catch {};
@@ -57,7 +57,7 @@ fn neighbours(input: Input, node: usize) []const usize {
 }
 
 fn furthest(input: Input, start: usize, alloc: std.mem.Allocator) usize {
-    var todo = std.ArrayListUnmanaged(usize){};
+    var todo = std.ArrayListUnmanaged(usize).empty;
     defer todo.deinit(alloc);
     var head: usize = 0;
     todo.append(alloc, start) catch {};
@@ -80,9 +80,9 @@ fn furthest(input: Input, start: usize, alloc: std.mem.Allocator) usize {
 }
 
 fn flow(input: Input, start: usize, end: usize, alloc: std.mem.Allocator) usize {
-    var todo = std.ArrayListUnmanaged(struct { node: usize, head: usize }){};
+    var todo = std.ArrayListUnmanaged(struct { node: usize, head: usize }).empty;
     defer todo.deinit(alloc);
-    var path = std.ArrayListUnmanaged(struct { edge: usize, next: usize }){};
+    var path = std.ArrayListUnmanaged(struct { edge: usize, next: usize }).empty;
     defer path.deinit(alloc);
     var used = alloc.alloc(bool, input.edges.len) catch return 0;
     @memset(used, false);
@@ -141,10 +141,10 @@ pub fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {s}\n", .{result.p2});

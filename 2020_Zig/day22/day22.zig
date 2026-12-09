@@ -26,7 +26,7 @@ const Deck = struct {
     score: usize = 0,
     start: usize = 0,
     end: usize = 0,
-    cards: [DeckCapacity]Card = [_]Card{0} ** DeckCapacity,
+    cards: [DeckCapacity]Card = @splat(0),
 
     fn new() Deck {
         return .{};
@@ -86,7 +86,7 @@ fn parseInput(input: []const u8) !Input {
 
     var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |raw_line| {
-        const line = std.mem.trimRight(u8, raw_line, "\r");
+        const line = std.mem.trimEnd(u8, raw_line, "\r");
         if (line.len == 0) {
             player = 2;
             continue;
@@ -183,7 +183,7 @@ fn combat(deck1: Deck, deck2: Deck, cache: *Cache, allocator: std.mem.Allocator,
 }
 
 fn part2(input: Input, allocator: std.mem.Allocator) Answer {
-    var cache = Cache{};
+    var cache: Cache = .empty;
     defer {
         for (cache.items) |*map| {
             map.deinit();
@@ -199,7 +199,7 @@ fn part2(input: Input, allocator: std.mem.Allocator) Answer {
 }
 
 fn solve(input_data: []const u8) !Result {
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+    var gpa = std.heap.DebugAllocator(.{}){};
     var arena = std.heap.ArenaAllocator.init(gpa.allocator());
     defer arena.deinit();
 
@@ -211,10 +211,10 @@ fn solve(input_data: []const u8) !Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = try solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

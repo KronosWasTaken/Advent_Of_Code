@@ -48,7 +48,7 @@ fn parseInput(alloc: std.mem.Allocator, input: []const u8) !Input {
     var grid = try alloc.alloc(u8, total);
     @memset(grid, '#');
 
-    var rounded_list: std.ArrayListUnmanaged(i16) = .{};
+    var rounded_list: std.ArrayListUnmanaged(i16) = .empty;
     var y: i16 = 0;
     var x: i16 = 0;
     var idx: usize = @as(usize, @intCast(stride + 1));
@@ -76,10 +76,10 @@ fn parseInput(alloc: std.mem.Allocator, input: []const u8) !Input {
     var fixed_south = try alloc.alloc(i16, size);
     var fixed_east = try alloc.alloc(i16, size);
 
-    var roll_north: std.ArrayListUnmanaged(i16) = .{};
-    var roll_west: std.ArrayListUnmanaged(i16) = .{};
-    var roll_south: std.ArrayListUnmanaged(i16) = .{};
-    var roll_east: std.ArrayListUnmanaged(i16) = .{};
+    var roll_north: std.ArrayListUnmanaged(i16) = .empty;
+    var roll_west: std.ArrayListUnmanaged(i16) = .empty;
+    var roll_south: std.ArrayListUnmanaged(i16) = .empty;
+    var roll_east: std.ArrayListUnmanaged(i16) = .empty;
 
     var xi: i16 = 0;
     while (xi < grid_w) : (xi += 1) {
@@ -180,7 +180,7 @@ pub fn solve(input: []const u8) Result {
     var seen = std.HashMap([]i16, usize, SliceCtx, std.hash_map.default_max_load_percentage).init(alloc);
     defer seen.deinit();
 
-    var states = std.ArrayListUnmanaged([]i16){};
+    var states = std.ArrayListUnmanaged([]i16).empty;
     defer states.deinit(alloc);
 
     var start: usize = 0;
@@ -219,10 +219,10 @@ pub fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

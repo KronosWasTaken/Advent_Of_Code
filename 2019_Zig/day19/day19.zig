@@ -226,9 +226,11 @@ pub fn main() !void {
     var code_buf: [1024]i64 = undefined;
     const code = parseProgram(raw, &code_buf);
 
-    var timer = try std.time.Timer.start();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const res = solveTractor(code);
-    const elapsed_us = @as(f64, @floatFromInt(timer.read())) / 1000.0;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
+    const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
 
     std.debug.print("Part 1: {}\nPart 2: {}\n", .{ res.p1, res.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});

@@ -35,7 +35,7 @@ inline fn key2(a: u8, b: u8) usize {
 // faults on a cold run.)
 const attr_by_key = blk: {
     @setEvalBranchQuota(10_000);
-    var t = [_]u8{0xFF} ** (26 * 26);
+    var t: [(26 * 26)]u8 = @splat(0xFF);
     for (attr_names, 0..) |name, attr| {
         const k = key2(name[name.len - 3], name[name.len - 2]);
         if (t[k] != 0xFF) @compileError("attribute key collision");
@@ -97,11 +97,11 @@ fn solve(input: []const u8) struct { p1: u16, p2: u16 } {
 }
 
 pub fn main() !void {
-    const input = @embedFile("input.txt") ++ [_]u8{0} ** 64;
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const input = @embedFile("input.txt") ++ @as([64]u8, @splat(0));
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(_io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {} | Part 2: {}\n", .{ result.p1, result.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});

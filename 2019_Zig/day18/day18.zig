@@ -145,12 +145,12 @@ fn explore(allocator: std.mem.Allocator, width: usize, bytes: []const u8) !u32 {
     var visited = std.AutoHashMap(State, u32).init(allocator);
     defer visited.deinit();
 
-    var todo = std.PriorityQueue(QueueEntry, void, QueueContext.compare).init(allocator, {});
-    defer todo.deinit();
+    var todo = std.PriorityQueue(QueueEntry, void, QueueContext.compare).empty;
+    defer todo.deinit(allocator);
 
-    try todo.add(.{ .cost = 0, .state = maze.initial });
+    try todo.push(allocator, .{ .cost = 0, .state = maze.initial });
 
-    while (todo.removeOrNull()) |current| {
+    while (todo.pop()) |current| {
         const total = current.cost;
         const state = current.state;
 
@@ -191,7 +191,7 @@ fn explore(allocator: std.mem.Allocator, width: usize, bytes: []const u8) !u32 {
                                 .remaining = state.remaining ^ to_mask,
                             };
 
-                            try todo.add(.{ .cost = next_total, .state = next_state });
+                            try todo.push(allocator, .{ .cost = next_total, .state = next_state });
                         }
                     }
                 }
@@ -260,10 +260,10 @@ pub fn main() !void {
     var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
     defer arena.deinit();
 
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = try solve(input, arena.allocator());
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\nPart 2: {}\nTime: {d:.2} microseconds\n", .{ result.p1, result.p2, elapsed_us });
 }

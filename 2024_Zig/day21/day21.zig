@@ -61,7 +61,7 @@ fn padRoutes(
     for (pad) |first| {
         for (pad) |second| {
             if (!(first.pos.x == gap.x and second.pos.y == gap.y)) {
-                var path = std.ArrayListUnmanaged(u8){};
+                var path = std.ArrayListUnmanaged(u8).empty;
                 defer path.deinit(allocator);
                 try appendRepeats(allocator, &path, if (first.pos.y < second.pos.y) 'v' else '^', @intCast(@abs(first.pos.y - second.pos.y)));
                 try appendRepeats(allocator, &path, if (first.pos.x < second.pos.x) '>' else '<', @intCast(@abs(first.pos.x - second.pos.x)));
@@ -69,12 +69,12 @@ fn padRoutes(
                 const owned = try allocator.alloc(u8, path.items.len);
                 @memcpy(owned, path.items);
                 const entry = try combos.getOrPut(.{ .from = first.ch, .to = second.ch });
-                if (!entry.found_existing) entry.value_ptr.* = .{};
+                if (!entry.found_existing) entry.value_ptr.* = .empty;
                 try entry.value_ptr.append(allocator, owned);
             }
 
             if (first.pos.x != second.pos.x and first.pos.y != second.pos.y and !(second.pos.x == gap.x and first.pos.y == gap.y)) {
-                var path = std.ArrayListUnmanaged(u8){};
+                var path = std.ArrayListUnmanaged(u8).empty;
                 defer path.deinit(allocator);
                 try appendRepeats(allocator, &path, if (first.pos.x < second.pos.x) '>' else '<', @intCast(@abs(first.pos.x - second.pos.x)));
                 try appendRepeats(allocator, &path, if (first.pos.y < second.pos.y) 'v' else '^', @intCast(@abs(first.pos.y - second.pos.y)));
@@ -82,7 +82,7 @@ fn padRoutes(
                 const owned = try allocator.alloc(u8, path.items.len);
                 @memcpy(owned, path.items);
                 const entry = try combos.getOrPut(.{ .from = first.ch, .to = second.ch });
-                if (!entry.found_existing) entry.value_ptr.* = .{};
+                if (!entry.found_existing) entry.value_ptr.* = .empty;
                 try entry.value_ptr.append(allocator, owned);
             }
         }
@@ -130,7 +130,7 @@ fn dfs(
 }
 
 fn solve(input: []const u8, allocator: std.mem.Allocator) !Result {
-    var pairs = std.ArrayListUnmanaged(struct { code: []const u8, value: usize }){};
+    var pairs = std.ArrayListUnmanaged(struct { code: []const u8, value: usize }).empty;
     defer pairs.deinit(allocator);
 
     var line_it = std.mem.splitScalar(u8, input, '\n');
@@ -183,10 +183,10 @@ fn parseUnsigned(line: []const u8) usize {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = try solve(input, std.heap.c_allocator);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

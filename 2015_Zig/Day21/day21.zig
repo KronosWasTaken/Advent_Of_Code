@@ -36,7 +36,7 @@ const rings = [_]Item{
 };
 fn solve(input: []const u8) struct { p1: u32, p2: u32 } {
     @setRuntimeSafety(false);
-    var nums: [3]u32 = .{0} ** 3;
+    var nums: [3]u32 = @splat(0);
     var idx: usize = 0;
     var in_number = false;
     for (input) |c| {
@@ -88,10 +88,10 @@ fn solve(input: []const u8) struct { p1: u32, p2: u32 } {
 }
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(_io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {d} | Part 2: {d}\n", .{ result.p1, result.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});

@@ -36,7 +36,7 @@ const STRIDE_Z: i32 = Y * STRIDE_Y;
 const STRIDE_W: i32 = Z * STRIDE_Z;
 
 fn parseInput(allocator: std.mem.Allocator, input: []const u8) !Input {
-    var initial = std.ArrayListUnmanaged([]bool){};
+    var initial = std.ArrayListUnmanaged([]bool).empty;
     errdefer initial.deinit(allocator);
 
     var lines = std.mem.splitScalar(u8, input, '\n');
@@ -47,7 +47,7 @@ fn parseInput(allocator: std.mem.Allocator, input: []const u8) !Input {
             line_raw;
         if (line.len == 0) continue;
 
-        var row = std.ArrayListUnmanaged(bool){};
+        var row = std.ArrayListUnmanaged(bool).empty;
         errdefer row.deinit(allocator);
 
         for (line) |char| {
@@ -75,7 +75,7 @@ fn four_dimensions(allocator: std.mem.Allocator, input: Input) usize {
 fn boot_process(allocator: std.mem.Allocator, input: Input, size: usize, base: i32, fourth_dimension: []const i32) usize {
     const dimension = [_]i32{ -1, 0, 1 };
 
-    var neighbors = std.ArrayListUnmanaged(usize){};
+    var neighbors = std.ArrayListUnmanaged(usize).empty;
     defer neighbors.deinit(allocator);
 
     for (dimension) |x| {
@@ -92,9 +92,9 @@ fn boot_process(allocator: std.mem.Allocator, input: Input, size: usize, base: i
         }
     }
 
-    var active = std.ArrayListUnmanaged(usize){};
-    var candidates = std.ArrayListUnmanaged(usize){};
-    var next_active = std.ArrayListUnmanaged(usize){};
+    var active = std.ArrayListUnmanaged(usize).empty;
+    var candidates = std.ArrayListUnmanaged(usize).empty;
+    var next_active = std.ArrayListUnmanaged(usize).empty;
     defer active.deinit(allocator);
     defer candidates.deinit(allocator);
     defer next_active.deinit(allocator);
@@ -151,7 +151,7 @@ fn boot_process(allocator: std.mem.Allocator, input: Input, size: usize, base: i
 }
 
 fn solve(input_data: []const u8) Result {
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+    var gpa = std.heap.DebugAllocator(.{}){};
     const allocator = gpa.allocator();
 
     var input = parseInput(allocator, input_data) catch unreachable;
@@ -165,10 +165,10 @@ fn solve(input_data: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

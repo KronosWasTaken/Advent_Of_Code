@@ -23,7 +23,7 @@ fn solve(input: []const u8) Result {
         var valid2 = true;
         tokens = std.mem.tokenizeAny(u8, line, " \t");
         while (tokens.next()) |token| {
-            var freq = [_]u8{0} ** 32;
+            var freq: [32]u8 = @splat(0);
             for (token) |c| {
                 if (c >= 'a' and c <= 'z') {
                     freq[c - 'a'] += 1;
@@ -40,9 +40,10 @@ fn solve(input: []const u8) Result {
 }
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     const result = solve(input);
-    const elapsed_ns = timer.read();
+    const elapsed_ns = _timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     const avg_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

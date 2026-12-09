@@ -39,10 +39,10 @@ fn threeByThreePermutations(a_orig: [9]u8) [8]usize {
 }
 fn solve(input: []const u8) Result {
     const gpa = std.heap.c_allocator;
-    var pattern_lookup = [_]usize{0} ** 16;
-    var two_to_three = [_][9]u8{[_]u8{0} ** 9} ** 16;
-    var three_to_four = [_][16]u8{[_]u8{0} ** 16} ** 512;
-    var todo: std.ArrayList(usize) = .{};
+    var pattern_lookup: [16]usize = @splat(0);
+    var two_to_three: [16][9]u8 = @splat(@splat(0));
+    var three_to_four: [512][16]u8 = @splat(@splat(0));
+    var todo: std.ArrayList(usize) = .empty;
     defer todo.deinit(gpa);
     todo.append(gpa, 143) catch unreachable;
     var lines = std.mem.tokenizeAny(u8, input, "\r\n");
@@ -82,11 +82,11 @@ fn solve(input: []const u8) Result {
             }
         }
     }
-    var patterns: std.ArrayList(Pattern) = .{};
+    var patterns: std.ArrayList(Pattern) = .empty;
     defer patterns.deinit(gpa);
     for (todo.items) |index| {
         const four = three_to_four[index];
-        var six = [_]u8{0} ** 36;
+        var six: [36]u8 = @splat(0);
         const coords = [_]struct { src: usize, dst: usize }{
             .{ .src = 0, .dst = 0 },
             .{ .src = 2, .dst = 3 },
@@ -136,18 +136,18 @@ fn solve(input: []const u8) Result {
             .nine = nine,
         }) catch unreachable;
     }
-    var current: std.ArrayList(u64) = .{};
+    var current: std.ArrayList(u64) = .empty;
     defer current.deinit(gpa);
     current.resize(gpa, patterns.items.len) catch unreachable;
     @memset(current.items, 0);
-    var result: std.ArrayList(u32) = .{};
+    var result: std.ArrayList(u32) = .empty;
     defer result.deinit(gpa);
     current.items[0] = 1;
     for (0..7) |_| {
         var three: u64 = 0;
         var four: u64 = 0;
         var six: u64 = 0;
-        var next: std.ArrayList(u64) = .{};
+        var next: std.ArrayList(u64) = .empty;
         defer next.deinit(gpa);
         next.resize(gpa, patterns.items.len) catch unreachable;
         @memset(next.items, 0);
@@ -172,10 +172,10 @@ fn solve(input: []const u8) Result {
 }
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {} | Part 2: {}\n", .{ result.p1, result.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});

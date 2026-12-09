@@ -32,19 +32,19 @@ fn nextNumber(line: []const u8, idx: *usize) ?u64 {
 fn parseInput(alloc: std.mem.Allocator, input: []const u8) !Input {
     var lines = std.mem.splitScalar(u8, input, '\n');
     const first_raw = lines.next() orelse return Input{ .seeds = &[_]u64{}, .stages = &[_]Stage{} };
-    const first = std.mem.trimRight(u8, first_raw, "\r");
-    var seeds_list: std.ArrayListUnmanaged(u64) = .{};
+    const first = std.mem.trimEnd(u8, first_raw, "\r");
+    var seeds_list: std.ArrayListUnmanaged(u64) = .empty;
     var idx: usize = 0;
     while (nextNumber(first, &idx)) |value| {
         try seeds_list.append(alloc, value);
     }
 
-    var stages_list: std.ArrayListUnmanaged(Stage) = .{};
-    var current_ranges: std.ArrayListUnmanaged([3]u64) = .{};
+    var stages_list: std.ArrayListUnmanaged(Stage) = .empty;
+    var current_ranges: std.ArrayListUnmanaged([3]u64) = .empty;
     defer current_ranges.deinit(alloc);
 
     while (lines.next()) |raw_line| {
-        const line = std.mem.trimRight(u8, raw_line, "\r");
+        const line = std.mem.trimEnd(u8, raw_line, "\r");
         if (line.len == 0) {
             if (current_ranges.items.len > 0) {
                 const owned = try alloc.dupe([3]u64, current_ranges.items);
@@ -70,7 +70,7 @@ fn parseInput(alloc: std.mem.Allocator, input: []const u8) !Input {
 
 fn part1(input: Input) u64 {
     const seeds = input.seeds;
-    var tmp = std.ArrayListUnmanaged(u64){};
+    var tmp = std.ArrayListUnmanaged(u64).empty;
     defer tmp.deinit(std.heap.c_allocator);
     tmp.appendSlice(std.heap.c_allocator, seeds) catch return 0;
 
@@ -96,9 +96,9 @@ fn part1(input: Input) u64 {
 }
 
 fn part2(input: Input, alloc: std.mem.Allocator) u64 {
-    var current: std.ArrayListUnmanaged([2]u64) = .{};
-    var next: std.ArrayListUnmanaged([2]u64) = .{};
-    var next_stage: std.ArrayListUnmanaged([2]u64) = .{};
+    var current: std.ArrayListUnmanaged([2]u64) = .empty;
+    var next: std.ArrayListUnmanaged([2]u64) = .empty;
+    var next_stage: std.ArrayListUnmanaged([2]u64) = .empty;
     defer current.deinit(alloc);
     defer next.deinit(alloc);
     defer next_stage.deinit(alloc);
@@ -158,10 +158,10 @@ pub fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

@@ -15,9 +15,9 @@ const Ingredient = struct {
 fn solve(allocator: std.mem.Allocator, input: []const u8) !Result {
     var ingredient_map = std.StringHashMap(usize).init(allocator);
     var allergen_map = std.StringHashMap(usize).init(allocator);
-    var ingredient_list = std.ArrayListUnmanaged(Ingredient){};
-    var allergen_names = std.ArrayListUnmanaged([]const u8){};
-    var allergens_per_food = std.ArrayListUnmanaged(u64){};
+    var ingredient_list = std.ArrayListUnmanaged(Ingredient).empty;
+    var allergen_names = std.ArrayListUnmanaged([]const u8).empty;
+    var allergens_per_food = std.ArrayListUnmanaged(u64).empty;
 
     var lines = std.mem.splitScalar(u8, input, '\n');
     var food_index: usize = 0;
@@ -104,7 +104,7 @@ fn solve(allocator: std.mem.Allocator, input: []const u8) !Result {
         }
     }.lessThan);
 
-    var output = std.ArrayListUnmanaged([]const u8){};
+    var output = std.ArrayListUnmanaged([]const u8).empty;
     for (order) |idx| {
         const ingredient_idx = allergen_to_ingredient[idx];
         output.append(allocator, ingredient_list.items[ingredient_idx].name) catch unreachable;
@@ -119,10 +119,10 @@ pub fn main() !void {
     defer arena.deinit();
 
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = try solve(arena.allocator(), input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {s}\n", .{result.p2});

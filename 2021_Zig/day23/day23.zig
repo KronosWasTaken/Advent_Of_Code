@@ -99,14 +99,14 @@ const RangeIter = struct {
 };
 
 fn parse(input: []const u8, allocator: std.mem.Allocator) []const []usize {
-    var lines = std.ArrayListUnmanaged([]usize){};
+    var lines = std.ArrayListUnmanaged([]usize).empty;
     defer lines.deinit(allocator);
 
     var it = std.mem.splitScalar(u8, input, '\n');
     while (it.next()) |raw| {
-        const line = std.mem.trimRight(u8, raw, "\r");
+        const line = std.mem.trimEnd(u8, raw, "\r");
         if (line.len == 0) continue;
-        var row = std.ArrayListUnmanaged(usize){};
+        var row = std.ArrayListUnmanaged(usize).empty;
         var i: usize = 0;
         while (i < line.len) : (i += 1) {
             const v = line[i];
@@ -196,7 +196,7 @@ fn compare(_: void, a: Node, b: Node) std.math.Order {
     return std.math.order(a.energy, b.energy);
 }
 
-fn expand(queue: *std.PriorityQueue(Node, void, compare), seen: *std.AutoHashMap(Burrow, usize), burrow: Burrow, energy: usize, room_index: usize, iter: *RangeIter) void {
+fn expand(queue: *std.PriorityQueue(Node, void, compare), allocator: std.mem.Allocator, seen: *std.AutoHashMap(Burrow, usize), burrow: Burrow, energy: usize, room_index: usize, iter: *RangeIter) void {
     var mut_burrow = burrow;
     const kind = mut_burrow.rooms[room_index].pop();
     while (iter.next()) |hallway_index| {
@@ -220,7 +220,7 @@ fn expand(queue: *std.PriorityQueue(Node, void, compare), seen: *std.AutoHashMap
             const next_energy = energy + extra;
             const min = seen.get(next) orelse std.math.maxInt(usize);
             if (next_energy < min) {
-                queue.add(.{ .energy = next_energy, .burrow = next }) catch unreachable;
+                queue.push(allocator, .{ .energy = next_energy, .burrow = next }) catch unreachable;
                 seen.put(next, next_energy) catch unreachable;
             }
         } else {
@@ -230,14 +230,14 @@ fn expand(queue: *std.PriorityQueue(Node, void, compare), seen: *std.AutoHashMap
 }
 
 fn organize(burrow: Burrow, allocator: std.mem.Allocator) usize {
-    var queue = std.PriorityQueue(Node, void, compare).init(allocator, {});
-    defer queue.deinit();
+    var queue: std.PriorityQueue(Node, void, compare) = .empty;
+    defer queue.deinit(allocator);
     var seen = std.AutoHashMap(Burrow, usize).init(allocator);
     defer seen.deinit();
 
-    queue.add(.{ .energy = bestPossible(&burrow), .burrow = burrow }) catch unreachable;
+    queue.push(allocator, .{ .energy = bestPossible(&burrow), .burrow = burrow }) catch unreachable;
 
-    while (queue.removeOrNull()) |node| {
+    while (queue.pop()) |node| {
         const energy = node.energy;
         var b = node.burrow;
         const open = [_]bool{ b.rooms[0].open(0), b.rooms[1].open(1), b.rooms[2].open(2), b.rooms[3].open(3) };
@@ -258,7 +258,7 @@ fn organize(burrow: Burrow, allocator: std.mem.Allocator) usize {
             if (open[0] and open[1] and open[2] and open[3] and b.rooms[0].size() == 4 and b.rooms[1].size() == 4 and b.rooms[2].size() == 4 and b.rooms[3].size() == 4) return energy;
             const min = seen.get(b) orelse std.math.maxInt(usize);
             if (energy < min) {
-                queue.add(.{ .energy = energy, .burrow = b }) catch unreachable;
+                queue.push(allocator, .{ .energy = energy, .burrow = b }) catch unreachable;
                 seen.put(b, energy) catch unreachable;
             }
         } else {
@@ -267,9 +267,9 @@ fn organize(burrow: Burrow, allocator: std.mem.Allocator) usize {
                 if (!open[i]) {
                     const offset = 2 + 2 * i;
                     var forward = RangeIter.init(@as(isize, @intCast(offset + 1)), 11, 1);
-                    expand(&queue, &seen, b, energy, i, &forward);
+                    expand(&queue, allocator, &seen, b, energy, i, &forward);
                     var backward = RangeIter.init(@as(isize, @intCast(offset - 1)), -1, -1);
-                    expand(&queue, &seen, b, energy, i, &backward);
+                    expand(&queue, allocator, &seen, b, energy, i, &backward);
                 }
             }
         }
@@ -305,10 +305,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

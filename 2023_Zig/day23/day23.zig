@@ -111,7 +111,7 @@ fn compress(input: []const u8, alloc: std.mem.Allocator) !Graph {
 
     var edges = std.HashMap(Point, std.ArrayListUnmanaged(Point), PointCtx, std.hash_map.default_max_load_percentage).init(alloc);
     var weight = std.HashMap(EdgeKey, u32, EdgeCtx, std.hash_map.default_max_load_percentage).init(alloc);
-    var poi = std.ArrayListUnmanaged(Point){};
+    var poi = std.ArrayListUnmanaged(Point).empty;
     var seen = std.HashMap(Point, void, PointCtx, std.hash_map.default_max_load_percentage).init(alloc);
 
     poi.append(alloc, start) catch {};
@@ -150,12 +150,12 @@ fn compress(input: []const u8, alloc: std.mem.Allocator) !Graph {
             }
 
             const entry_from = edges.getPtr(from) orelse blk: {
-                edges.put(from, std.ArrayListUnmanaged(Point){}) catch {};
+                edges.put(from, std.ArrayListUnmanaged(Point).empty) catch {};
                 break :blk edges.getPtr(from).?;
             };
             entry_from.append(alloc, to) catch {};
             const entry_to = edges.getPtr(to) orelse blk: {
-                edges.put(to, std.ArrayListUnmanaged(Point){}) catch {};
+                edges.put(to, std.ArrayListUnmanaged(Point).empty) catch {};
                 break :blk edges.getPtr(to).?;
             };
             entry_to.append(alloc, from) catch {};
@@ -181,8 +181,8 @@ fn graphToGrid(graph: *Graph, alloc: std.mem.Allocator) Input {
 
     var seen = std.HashMap(Point, void, PointCtx, std.hash_map.default_max_load_percentage).init(alloc);
     var grid: [6][6]Point = undefined;
-    var horizontal: [6][6]u32 = [_][6]u32{[_]u32{0} ** 6} ** 6;
-    var vertical: [6][6]u32 = [_][6]u32{[_]u32{0} ** 6} ** 6;
+    var horizontal: [6][6]u32 = @splat(@splat(0));
+    var vertical: [6][6]u32 = @splat(@splat(0));
 
     const nextPerimeter = struct {
         fn get(g: *Graph, visited: *std.HashMap(Point, void, PointCtx, std.hash_map.default_max_load_percentage), point: Point) Point {
@@ -333,7 +333,7 @@ fn sumBits(bits: u32, row: [6]u32) u32 {
 }
 
 fn part1(input: Input) u32 {
-    var total: [6][6]u32 = [_][6]u32{[_]u32{0} ** 6} ** 6;
+    var total: [6][6]u32 = @splat(@splat(0));
     var y: usize = 0;
     while (y < 6) : (y += 1) {
         var x: usize = 0;
@@ -350,7 +350,7 @@ fn part2(input: Input) u32 {
     const start: Row = .{ 'S', 0, 0, 0, 0, 0, 0, 0 };
     const end: Row = .{ 0, 0, 0, 0, 0, 'S', 0, 0 };
 
-    var todo = std.ArrayListUnmanaged(Row){};
+    var todo = std.ArrayListUnmanaged(Row).empty;
     defer todo.deinit(std.heap.c_allocator);
     var seen = std.AutoHashMap(Row, void).init(std.heap.c_allocator);
     defer seen.deinit();
@@ -363,7 +363,7 @@ fn part2(input: Input) u32 {
     var head: usize = 0;
     while (head < todo.items.len) : (head += 1) {
         const row = todo.items[head];
-        var neighbors = std.ArrayListUnmanaged(Neighbor){};
+        var neighbors = std.ArrayListUnmanaged(Neighbor).empty;
         defer neighbors.deinit(std.heap.c_allocator);
         dfs(&neighbors, row, .{ 0, 0, 0, 0, 0, 0, 0, 0 }, 0, false, 0, 0);
 
@@ -423,10 +423,10 @@ pub fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

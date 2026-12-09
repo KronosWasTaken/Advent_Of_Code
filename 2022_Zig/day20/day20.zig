@@ -11,7 +11,7 @@ const Result = struct {
 };
 
 fn parse(input: []const u8, allocator: std.mem.Allocator) ![]i64 {
-    var values = std.ArrayListUnmanaged(i64){};
+    var values = std.ArrayListUnmanaged(i64).empty;
     var num: i64 = 0;
     var sign: i64 = 1;
     var in_num = false;
@@ -40,7 +40,7 @@ fn position(haystack: []const u16, needle: u16) usize {
         const slice_ptr: *const [64]u16 = @ptrCast(haystack.ptr + base);
         const chunk: Vec = @bitCast(slice_ptr.*);
         const mask = chunk == NeedleVec;
-        const bits: @Vector(64, u1) = @bitCast(mask);
+        const bits: [64]u1 = @as(@Vector(64, u1), @bitCast(mask));
         var i: usize = 0;
         while (i < 64) : (i += 1) {
             if (bits[i] == 1) return base + i;
@@ -66,7 +66,7 @@ fn decrypt(input: []const i64, key: i64, rounds: usize, allocator: std.mem.Alloc
     var lookup = allocator.alloc(usize, input.len) catch unreachable;
     defer allocator.free(lookup);
 
-    var skip: [16]usize = .{0} ** 16;
+    var skip: [16]usize = @splat(0);
 
     var mixed: [256]PaddedVec = undefined;
     var mixed_count: usize = 0;
@@ -176,10 +176,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

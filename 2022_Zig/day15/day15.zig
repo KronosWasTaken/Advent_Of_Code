@@ -51,7 +51,7 @@ fn parseNumbers(line: []const u8, out: []i32) usize {
 }
 
 fn parse(input: []const u8, allocator: std.mem.Allocator) ![]Input {
-    var lines = std.ArrayListUnmanaged([]const u8){};
+    var lines = std.ArrayListUnmanaged([]const u8).empty;
     defer lines.deinit(allocator);
 
     var start: usize = 0;
@@ -89,9 +89,9 @@ fn parse(input: []const u8, allocator: std.mem.Allocator) ![]Input {
 }
 
 fn part1(inputs: []const Input, row: i32, allocator: std.mem.Allocator) i32 {
-    var ranges = std.ArrayListUnmanaged(Range){};
+    var ranges = std.ArrayListUnmanaged(Range).empty;
     defer ranges.deinit(allocator);
-    var beacons = std.ArrayListUnmanaged(i32){};
+    var beacons = std.ArrayListUnmanaged(i32).empty;
     defer beacons.deinit(allocator);
 
     for (inputs) |input| {
@@ -141,10 +141,10 @@ fn part1(inputs: []const Input, row: i32, allocator: std.mem.Allocator) i32 {
 }
 
 fn part2(inputs: []const Input, size: i32, allocator: std.mem.Allocator) u64 {
-    var top = std.ArrayListUnmanaged(i32){};
-    var left = std.ArrayListUnmanaged(i32){};
-    var bottom = std.ArrayListUnmanaged(i32){};
-    var right = std.ArrayListUnmanaged(i32){};
+    var top = std.ArrayListUnmanaged(i32).empty;
+    var left = std.ArrayListUnmanaged(i32).empty;
+    var bottom = std.ArrayListUnmanaged(i32).empty;
+    var right = std.ArrayListUnmanaged(i32).empty;
     defer {
         top.deinit(allocator);
         left.deinit(allocator);
@@ -180,8 +180,8 @@ fn part2(inputs: []const Input, size: i32, allocator: std.mem.Allocator) u64 {
         }
     }.lessThan);
 
-    var horizontal = std.ArrayListUnmanaged(i32){};
-    var vertical = std.ArrayListUnmanaged(i32){};
+    var horizontal = std.ArrayListUnmanaged(i32).empty;
+    var vertical = std.ArrayListUnmanaged(i32).empty;
     defer {
         horizontal.deinit(allocator);
         vertical.deinit(allocator);
@@ -247,10 +247,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

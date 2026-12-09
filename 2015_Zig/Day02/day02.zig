@@ -42,9 +42,10 @@ fn solve(data: []const u8) [2]u32 {
 pub fn main() !void {
     const data = @embedFile("input.txt");
 
-    var timer = try std.time.Timer.start();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     const result = solve(data);
-    const elapsed_ns = timer.read();
+    const elapsed_ns = _timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     const avg_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
 
     std.debug.print("Part 1: {}\n", .{result[0]});

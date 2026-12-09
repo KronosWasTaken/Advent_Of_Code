@@ -38,11 +38,11 @@ pub fn solve(input: []const u8) Result {
     for (&nodes) |*node| node.* = .{ .left = 0, .right = 0, .present = false };
 
     var lines = std.mem.splitScalar(u8, input, '\n');
-    const dir_line = std.mem.trimRight(u8, lines.next() orelse "", "\r");
+    const dir_line = std.mem.trimEnd(u8, lines.next() orelse "", "\r");
     _ = lines.next();
 
     while (lines.next()) |raw_line| {
-        const line = std.mem.trimRight(u8, raw_line, "\r");
+        const line = std.mem.trimEnd(u8, raw_line, "\r");
         if (line.len < 15) continue;
         const name = encode(line[0..3]);
         const left = encode(line[7..10]);
@@ -59,7 +59,7 @@ pub fn solve(input: []const u8) Result {
         }
     }
 
-    var seen: [26 * 26 * 26]bool = [_]bool{false} ** (26 * 26 * 26);
+    var seen: [26 * 26 * 26]bool = @splat(false);
     var queue_nodes: [26 * 26 * 26]u16 = undefined;
     var queue_costs: [26 * 26 * 26]u32 = undefined;
 
@@ -110,10 +110,10 @@ pub fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

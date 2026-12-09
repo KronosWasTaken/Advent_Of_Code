@@ -7,12 +7,12 @@ const Node = struct {
     processed: usize = 0,
     weight: i32 = 0,
     total: i32 = 0,
-    sub_weights: [2]i32 = [_]i32{0} ** 2,
-    sub_totals: [2]i32 = [_]i32{0} ** 2,
+    sub_weights: [2]i32 = @splat(0),
+    sub_totals: [2]i32 = @splat(0),
 };
 fn solve(input: []const u8) Result {
     const gpa = std.heap.c_allocator;
-    var lines_list: std.ArrayList([]const u8) = .{};
+    var lines_list: std.ArrayList([]const u8) = .empty;
     defer lines_list.deinit(gpa);
     var name_to_idx = std.StringHashMap(usize).init(gpa);
     defer name_to_idx.deinit();
@@ -25,17 +25,17 @@ fn solve(input: []const u8) Result {
         lines_list.append(gpa, line) catch unreachable;
         idx += 1;
     }
-    var nodes: std.ArrayList(Node) = .{};
+    var nodes: std.ArrayList(Node) = .empty;
     defer nodes.deinit(gpa);
     nodes.appendNTimes(gpa, Node{}, lines_list.items.len) catch unreachable;
-    var todo: std.ArrayList(usize) = .{};
+    var todo: std.ArrayList(usize) = .empty;
     defer todo.deinit(gpa);
     for (lines_list.items, 0..) |line, i| {
         const space_pos = std.mem.indexOfScalar(u8, line, ' ') orelse continue;
         const suffix = line[space_pos + 1 ..];
         var weight: i32 = 0;
         var parsing_weight = false;
-        var weight_str: std.ArrayList(u8) = .{};
+        var weight_str: std.ArrayList(u8) = .empty;
         defer weight_str.deinit(gpa);
         for (suffix) |c| {
             if (c == '(') parsing_weight = true
@@ -111,9 +111,10 @@ fn solve(input: []const u8) Result {
 }
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     const result = solve(input);
-    const elapsed_ns = timer.read();
+    const elapsed_ns = _timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     const avg_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {s}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

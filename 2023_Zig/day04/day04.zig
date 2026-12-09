@@ -22,14 +22,14 @@ fn nextNumber(line: []const u8, idx: *usize) ?usize {
 
 pub fn solve(input: []const u8) Result {
     var allocator = std.heap.c_allocator;
-    var wins = std.ArrayListUnmanaged(usize){};
+    var wins = std.ArrayListUnmanaged(usize).empty;
     defer wins.deinit(allocator);
 
     var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |raw_line| {
-        const line = std.mem.trimRight(u8, raw_line, "\r");
+        const line = std.mem.trimEnd(u8, raw_line, "\r");
         if (line.len == 0) continue;
-        var found = [_]bool{false} ** 100;
+        var found: [100]bool = @splat(false);
         const pipe_pos = std.mem.indexOfScalar(u8, line, '|') orelse continue;
 
         var idx: usize = 0;
@@ -75,10 +75,10 @@ pub fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

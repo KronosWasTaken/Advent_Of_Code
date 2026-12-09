@@ -40,7 +40,7 @@ fn solve(input: []const u8) Result {
     const samples_part = input[0..after_line_end];
     const program_part = input[split_idx..];
     
-    var samples = std.ArrayList(struct { before: [4]usize, instr: [4]usize, after: [4]usize }){};
+    var samples = std.ArrayList(struct { before: [4]usize, instr: [4]usize, after: [4]usize }).empty;
     defer samples.deinit(allocator);
     
     var lines = std.mem.splitScalar(u8, samples_part, '\n');
@@ -104,7 +104,7 @@ fn solve(input: []const u8) Result {
     }
     
     var part1: usize = 0;
-    var candidates = [_]u16{0xffff} ** 16;
+    var candidates: [16]u16 = @splat(0xffff);
     
     for (samples.items) |sample| {
         var count: usize = 0;
@@ -126,8 +126,8 @@ fn solve(input: []const u8) Result {
         candidates[sample.instr[0]] &= mask;
     }
     
-    var mapping = [_]usize{0} ** 16;
-    var found = [_]bool{false} ** 16;
+    var mapping: [16]usize = @splat(0);
+    var found: [16]bool = @splat(false);
     
     for (0..16) |_| {
         for (0..16) |i| {
@@ -144,7 +144,7 @@ fn solve(input: []const u8) Result {
         }
     }
     
-    var reg = [_]usize{0} ** 4;
+    var reg: [4]usize = @splat(0);
     var prog_lines = std.mem.splitScalar(u8, program_part, '\n');
     while (prog_lines.next()) |line| {
         if (line.len == 0) continue;
@@ -176,10 +176,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

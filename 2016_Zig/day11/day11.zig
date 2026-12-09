@@ -1,15 +1,14 @@
 const std = @import("std");
 const Result = struct { p1: u32, p2: u32 };
 pub fn main() !void {
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+    var gpa: std.heap.DebugAllocator(.{}) = .init;
     defer _ = gpa.deinit();
     const allocator = gpa.allocator();
-    const cwd = std.fs.cwd();
-    const file_content = try cwd.readFileAlloc(allocator, "input.txt", 1024);
-    defer allocator.free(file_content);
-    var timer = try std.time.Timer.start();
+    const file_content = @embedFile("input.txt");
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     const result = try solve(allocator, file_content);
-    const elapsed_us = @as(f64, @floatFromInt(timer.read())) / 1000.0;
+    const elapsed_us = @as(f64, @floatFromInt(_timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds)) / 1000.0;
     std.debug.print("Part 1: {} | Part 2: {}\n", .{ result.p1, result.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});
 }
@@ -87,7 +86,7 @@ fn normalize(self: State) State {
 };
 const Item = struct { s: State, dist: u32 };
 fn bfs(allocator: std.mem.Allocator, initial: State) !u32 {
-    var queue = std.ArrayListUnmanaged(Item){};
+    var queue: std.ArrayListUnmanaged(Item) = .empty;
     defer queue.deinit(allocator);
     var seen = std.AutoHashMap(State, void).init(allocator);
     defer seen.deinit();

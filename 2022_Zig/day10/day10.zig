@@ -10,7 +10,7 @@ fn isWhitespace(b: u8) bool {
 }
 
 fn solve(input: []const u8) Result {
-    var xs = std.ArrayListUnmanaged(i32){};
+    var xs = std.ArrayListUnmanaged(i32).empty;
     defer xs.deinit(std.heap.c_allocator);
     xs.append(std.heap.c_allocator, 1) catch unreachable;
 
@@ -36,7 +36,7 @@ fn solve(input: []const u8) Result {
         p1 += @as(i32, @intCast(idx + 1)) * xs.items[idx];
     }
 
-    var output = std.ArrayListUnmanaged(u8){};
+    var output = std.ArrayListUnmanaged(u8).empty;
     defer output.deinit(std.heap.c_allocator);
     output.ensureTotalCapacity(std.heap.c_allocator, 6 * 41) catch unreachable;
 
@@ -56,10 +56,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {s}\n", .{result.p2});

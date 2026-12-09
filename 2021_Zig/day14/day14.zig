@@ -21,8 +21,8 @@ fn pair(a: u8, b: u8) usize {
 }
 
 fn solve(input: []const u8) Result {
-    var elements: [26]u64 = [_]u64{0} ** 26;
-    var pairs: [26 * 26]u64 = [_]u64{0} ** (26 * 26);
+    var elements: [26]u64 = @splat(0);
+    var pairs: [26 * 26]u64 = @splat(0);
     var rules: [100]Rule = undefined;
     var rules_len: usize = 0;
 
@@ -62,7 +62,7 @@ fn solve(input: []const u8) Result {
         fn run(elements_ptr: *[26]u64, pairs_ptr: *[26 * 26]u64, rules_ptr: []const Rule, rounds: usize) void {
             var round: usize = 0;
             while (round < rounds) : (round += 1) {
-                var next: [26 * 26]u64 = [_]u64{0} ** (26 * 26);
+                var next: [26 * 26]u64 = @splat(0);
                 var r_idx: usize = 0;
                 while (r_idx < rules_ptr.len) : (r_idx += 1) {
                     const rule = rules_ptr[r_idx];
@@ -104,10 +104,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

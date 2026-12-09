@@ -19,10 +19,10 @@ fn parseBid(line: []const u8) u64 {
 }
 
 fn parseInput(alloc: std.mem.Allocator, input: []const u8) ![]Hand {
-    var list: std.ArrayListUnmanaged(Hand) = .{};
+    var list: std.ArrayListUnmanaged(Hand) = .empty;
     var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |raw_line| {
-        const line = std.mem.trimRight(u8, raw_line, "\r");
+        const line = std.mem.trimEnd(u8, raw_line, "\r");
         if (line.len < 6) continue;
         var cards: [5]u8 = undefined;
         @memcpy(&cards, line[0..5]);
@@ -44,7 +44,7 @@ fn handKey(cards: [5]u8, j: u8) u64 {
             else => b - '0',
         };
     }
-    var freq: [15]u8 = [_]u8{0} ** 15;
+    var freq: [15]u8 = @splat(0);
     for (rank) |r| freq[r] += 1;
     const jokers = freq[1];
     freq[1] = 0;
@@ -61,7 +61,7 @@ fn handKey(cards: [5]u8, j: u8) u64 {
 const KeyBid = struct { key: u64, bid: u64 };
 
 fn solveWithJ(input: []const Hand, j: u8) u64 {
-    var list: std.ArrayListUnmanaged(KeyBid) = .{};
+    var list: std.ArrayListUnmanaged(KeyBid) = .empty;
     defer list.deinit(std.heap.c_allocator);
     for (input) |hand| {
         list.append(std.heap.c_allocator, .{ .key = handKey(hand.cards, j), .bid = hand.bid }) catch return 0;
@@ -89,10 +89,10 @@ pub fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

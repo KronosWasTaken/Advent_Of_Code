@@ -20,7 +20,7 @@ const Edges = struct {
     prefix: [16]u16,
 
     fn clear(self: *Edges) void {
-        self.words = [_]u64{0} ** 16;
+        self.words = @splat(0);
     }
 
     inline fn add(self: *Edges, e: u16) void {
@@ -112,7 +112,7 @@ fn Bits(comptime W: usize) type {
 
         fn band(insts: []const Inst, active: []const u16, ex: *const Edges, widths: []const u32, heights: []const u32, r0: u16, r1: u16) u64 {
             @setRuntimeSafety(false);
-            var rows: [band_rows]Row = [_]Row{@splat(0)} ** band_rows;
+            var rows: [band_rows]Row = @splat(@splat(0));
             for (active) |ai| {
                 const inst = insts[ai];
                 const m = span(ex.rank(inst.x1), ex.rank(inst.x2));
@@ -136,7 +136,7 @@ fn Bits(comptime W: usize) type {
             // one movemask collect that plane's 8 bits. `widths` is zero past the last column.
             var pw: [10][W]u64 = undefined;
             for (0..W) |wi| {
-                var plane_bits = [_]u64{0} ** 10;
+                var plane_bits: [10]u64 = @splat(0);
                 inline for (0..8) |g| {
                     const v: @Vector(8, u32) = widths[wi * 64 + g * 8 ..][0..8].*;
                     inline for (0..10) |k| {
@@ -285,10 +285,10 @@ inline fn solve(input: []const u8) struct { p1: u64, p2: u64 } {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(_io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {} | Part 2: {}\n", .{ result.p1, result.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});

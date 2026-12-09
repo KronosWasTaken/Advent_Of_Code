@@ -69,7 +69,7 @@ const Result = struct {
 
 fn parse(input: []const u8) Input {
     const offset = 70;
-    var grid: [HEIGHT]U256 = [_]U256{U256.zero()} ** HEIGHT;
+    var grid: [HEIGHT]U256 = @splat(U256.zero());
 
     var y: usize = 0;
     var x: usize = 0;
@@ -88,7 +88,7 @@ fn parse(input: []const u8) Input {
         x += 1;
     }
 
-    return .{ .grid = grid, .north = [_]U256{U256.zero()} ** HEIGHT, .south = [_]U256{U256.zero()} ** HEIGHT, .west = [_]U256{U256.zero()} ** HEIGHT, .east = [_]U256{U256.zero()} ** HEIGHT };
+    return .{ .grid = grid, .north = @splat(U256.zero()), .south = @splat(U256.zero()), .west = @splat(U256.zero()), .east = @splat(U256.zero()) };
 }
 
 fn step(input: *Input, order: *[4]Direction) bool {
@@ -231,10 +231,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

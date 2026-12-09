@@ -57,12 +57,12 @@ fn parseNumber(token: []const u8) u32 {
 }
 
 fn solve(input: []const u8) Result {
-    var first_indices = [_]u16{0} ** 676;
-    var second_indices = [_]u16{0} ** 676;
+    var first_indices: [676]u16 = @splat(0);
+    var second_indices: [676]u16 = @splat(0);
     for (FirstHash, 0..) |h, idx| first_indices[h] = @intCast(idx);
     for (SecondHash, 0..) |h, idx| second_indices[h] = @intCast(idx);
 
-    var bags = [_]Bag{[_]?Rule{null} ** 4} ** 594;
+    var bags: [594]Bag = @splat(@splat(null));
 
     var i: usize = 0;
     var pending: ?[]const u8 = null;
@@ -104,9 +104,9 @@ fn solve(input: []const u8) Result {
 
     const shiny_gold = perfectHash("shiny", "gold", &first_indices, &second_indices);
 
-    var cache1 = [_]?bool{null} ** 594;
+    var cache1: [594]?bool = @splat(null);
     cache1[shiny_gold] = true;
-    var cache2 = [_]?u32{null} ** 594;
+    var cache2: [594]?u32 = @splat(null);
 
     const helper1 = struct {
         fn run(key: usize, bag_list: []const Bag, cache: []?bool) bool {
@@ -153,10 +153,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

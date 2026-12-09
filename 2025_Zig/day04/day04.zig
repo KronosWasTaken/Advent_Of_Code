@@ -40,7 +40,7 @@ fn parse(input: []const u8, allocator: std.mem.Allocator) Input {
     var padded = allocator.alloc(u8, @as(usize, @intCast(padded_width * padded_height))) catch unreachable;
     @memset(padded, 0xFF);
 
-    var todo = std.ArrayListUnmanaged(Point){};
+    var todo = std.ArrayListUnmanaged(Point).empty;
 
     var y: i32 = 0;
     while (y < height) : (y += 1) {
@@ -131,10 +131,10 @@ fn part2(parsed: *Input, allocator: std.mem.Allocator) usize {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

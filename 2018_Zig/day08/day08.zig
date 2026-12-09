@@ -40,7 +40,7 @@ fn solve(input: []const u8) Result {
     defer arena.deinit();
     const allocator = arena.allocator();
     
-    var nums = std.ArrayList(u8){};
+    var nums = std.ArrayList(u8).empty;
     defer nums.deinit(allocator);
     
     var i: usize = 0;
@@ -57,7 +57,7 @@ fn solve(input: []const u8) Result {
         }
     }
     
-    var stack = std.ArrayList(u32){};
+    var stack = std.ArrayList(u32).empty;
     defer stack.deinit(allocator);
     
     var part1: u32 = 0;
@@ -69,10 +69,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

@@ -49,8 +49,8 @@ fn solve(input: []const u8) Result {
     const max_dy = -bottom;
 
     const max_t = @as(usize, @intCast(1 - 2 * bottom));
-    var new = std.ArrayListUnmanaged(usize){};
-    var cont = std.ArrayListUnmanaged(usize){};
+    var new = std.ArrayListUnmanaged(usize).empty;
+    var cont = std.ArrayListUnmanaged(usize).empty;
     defer new.deinit(std.heap.c_allocator);
     defer cont.deinit(std.heap.c_allocator);
 
@@ -108,10 +108,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

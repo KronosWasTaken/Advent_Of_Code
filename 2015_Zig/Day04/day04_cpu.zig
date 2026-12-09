@@ -123,7 +123,7 @@ inline fn precomputeRounds012(m2: u32) Precomputed {
 }
 
 const WORD3_14 = blk: {
-    var tbl: [104]u32 align(64) = [_]u32{0} ** 104;
+    var tbl: [104]u32 align(64) = @splat(0);
     for (0..100) |n| {
         const d0: u32 = '0' + @as(u32, @intCast(n / 10));
         const d1: u32 = '0' + @as(u32, @intCast(n % 10));
@@ -526,9 +526,10 @@ pub fn main() !void {
         .result_p2 = std.atomic.Value(u32).init(std.math.maxInt(u32)),
     };
 
-    var timer = try std.time.Timer.start();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     try run_solve(&shared);
-    const elapsed_us = @as(f64, @floatFromInt(timer.read())) / 1000.0;
+    const elapsed_us = @as(f64, @floatFromInt(_timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds)) / 1000.0;
 
     std.debug.print("Part 1: {}\n", .{shared.result_p1.load(.monotonic)});
     std.debug.print("Part 2: {}\n", .{shared.result_p2.load(.monotonic)});

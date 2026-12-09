@@ -21,7 +21,7 @@ fn solve(input: []const u8) Result {
     defer arena.deinit();
     const allocator = arena.allocator();
     
-    var claims = std.ArrayList(Claim){};
+    var claims = std.ArrayList(Claim).empty;
     claims.ensureTotalCapacity(allocator, 1500) catch unreachable;
     
     var nums: [5]u16 = undefined;
@@ -64,8 +64,8 @@ fn solve(input: []const u8) Result {
     var part1: u32 = 0;
     var part2: u32 = 0;
     
-    var row = [_]u64{0} ** 17;
-    var collide = [_]u64{0} ** 17;
+    var row: [17]u64 = @splat(0);
+    var collide: [17]u64 = @splat(0);
     
     while (claims.items.len > 0) {
         @memset(&row, 0);
@@ -120,10 +120,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

@@ -45,12 +45,12 @@ const Cube = struct {
 const RebootStep = struct { on: bool, cube: Cube };
 
 fn parse(input: []const u8, allocator: std.mem.Allocator) []RebootStep {
-    var steps = std.ArrayListUnmanaged(RebootStep){};
+    var steps = std.ArrayListUnmanaged(RebootStep).empty;
     defer steps.deinit(allocator);
 
     var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |raw| {
-        const line = std.mem.trimRight(u8, raw, "\r");
+        const line = std.mem.trimEnd(u8, raw, "\r");
         if (line.len == 0) continue;
         const on = std.mem.startsWith(u8, line, "on");
 
@@ -102,7 +102,7 @@ fn subsets(cube: Cube, sign: i64, candidates: []const Cube) i64 {
 
 fn part2(steps: []const RebootStep) i64 {
     var total: i64 = 0;
-    var candidates = std.ArrayListUnmanaged(Cube){};
+    var candidates = std.ArrayListUnmanaged(Cube).empty;
     defer candidates.deinit(std.heap.page_allocator);
 
     for (steps, 0..) |step, i| {
@@ -125,7 +125,7 @@ fn solve(input: []const u8) Result {
     defer allocator.free(steps);
 
     const region = Cube{ .x1 = -50, .x2 = 50, .y1 = -50, .y2 = 50, .z1 = -50, .z2 = 50 };
-    var filtered = std.ArrayListUnmanaged(RebootStep){};
+    var filtered = std.ArrayListUnmanaged(RebootStep).empty;
     defer filtered.deinit(allocator);
     for (steps) |step| {
         if (region.intersect(step.cube)) |next| {
@@ -140,10 +140,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

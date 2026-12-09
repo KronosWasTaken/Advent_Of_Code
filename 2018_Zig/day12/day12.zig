@@ -20,7 +20,7 @@ fn solve(input: []const u8) Result {
     var lines = std.mem.tokenizeScalar(u8, input, '\n');
     const first_line = lines.next().?;
     
-    var plants = std.ArrayList(u8){};
+    var plants = std.ArrayList(u8).empty;
     defer plants.deinit(allocator);
     
     var i: usize = 15;
@@ -28,7 +28,7 @@ fn solve(input: []const u8) Result {
         plants.append(allocator, if (first_line[i] == '#') 1 else 0) catch unreachable;
     }
     
-    var rules = [_]u8{0} ** 32;
+    var rules: [32]u8 = @splat(0);
     while (lines.next()) |line| {
         if (line.len < 10) continue;
         var pattern: u8 = 0;
@@ -44,7 +44,7 @@ fn solve(input: []const u8) Result {
     var generation: i64 = 0;
     
     while (true) {
-        var next_plants = std.ArrayList(u8){};
+        var next_plants = std.ArrayList(u8).empty;
         defer next_plants.deinit(allocator);
         
         var offset: usize = 0;
@@ -93,10 +93,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

@@ -4,14 +4,14 @@ const GRID_SIZE = 400;
 const OFFSET: i32 = GRID_SIZE / 2;
 
 const DX = blk: {
-    var table: [256]i16 = [_]i16{0} ** 256;
+    var table: [256]i16 = @splat(0);
     table['>'] = 1;
     table['<'] = -1;
     break :blk table;
 };
 
 const DY = blk: {
-    var table: [256]i16 = [_]i16{0} ** 256;
+    var table: [256]i16 = @splat(0);
     table['^'] = 1;
     table['v'] = -1;
     break :blk table;
@@ -38,8 +38,8 @@ inline fn visit(grid: *[WORDS]u64, pos: usize) u32 {
 
 fn solve(data: []const u8) [2]u32 {
     @setRuntimeSafety(false);
-    var grid1 = [_]u64{0} ** WORDS;
-    var grid2 = [_]u64{0} ** WORDS;
+    var grid1: [WORDS]u64 = @splat(0);
+    var grid2: [WORDS]u64 = @splat(0);
 
     var sx: i16 = 0;
     var sy: i16 = 0;
@@ -78,10 +78,10 @@ fn solve(data: []const u8) [2]u32 {
 
 pub fn main() !void {
     const data = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(_io);
     const result = solve(data);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     const avg_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result[0]});
     std.debug.print("Part 2: {}\n", .{result[1]});

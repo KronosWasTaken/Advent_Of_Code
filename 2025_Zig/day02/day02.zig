@@ -11,7 +11,7 @@ const THIRD = [_]Range{ .{ .digits = 6, .size = 1 }, .{ .digits = 10, .size = 1 
 
 pub fn solve(input: []const u8) Result {
     const allocator = std.heap.page_allocator;
-    var pairs = std.ArrayListUnmanaged(Pair){};
+    var pairs = std.ArrayListUnmanaged(Pair).empty;
     defer pairs.deinit(allocator);
 
     var i: usize = 0;
@@ -72,10 +72,10 @@ fn nextMultipleOf(value: u64, step: u64) u64 {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

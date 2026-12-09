@@ -27,7 +27,7 @@ const State = union(enum) {
 };
 
 const BitSet = struct {
-    bits: [190]u64 = [_]u64{0} ** 190,
+    bits: [190]u64 = @splat(0),
 
     fn insert(self: *BitSet, width: i32, pos: Point) void {
         const index = @as(usize, @intCast(width * pos.y + pos.x));
@@ -153,8 +153,8 @@ fn parseGrid(alloc: std.mem.Allocator, input: []const u8) !Graph {
         .grid = grid,
         .seen = seen,
         .state = state,
-        .stack = .{},
-        .nodes = .{},
+        .stack = .empty,
+        .nodes = .empty,
         .alloc = alloc,
     };
 }
@@ -323,10 +323,10 @@ pub fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

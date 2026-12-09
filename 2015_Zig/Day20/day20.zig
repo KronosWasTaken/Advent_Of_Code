@@ -112,14 +112,15 @@ pub fn main() !void {
     const result = solve(&input);
 
     const iterations: usize = 10000;
-    var timer = try std.time.Timer.start();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     var dummy: u32 = 0;
     for (0..iterations) |_| {
         std.mem.doNotOptimizeAway(&input);
         const r = solve(&input);
         dummy +%= r.p1;
     }
-    const elapsed_ns = timer.read();
+    const elapsed_ns = _timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     std.mem.doNotOptimizeAway(dummy);
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / (1000.0 * @as(f64, @floatFromInt(iterations)));
 

@@ -77,7 +77,7 @@ fn parseScanner(block: []const u8, allocator: std.mem.Allocator) ?Scanner {
     var lines = std.mem.splitScalar(u8, block, '\n');
     _ = lines.next();
 
-    var beacons_list = std.ArrayListUnmanaged(Point3D){};
+    var beacons_list = std.ArrayListUnmanaged(Point3D).empty;
     defer beacons_list.deinit(allocator);
 
     while (lines.next()) |line_raw| {
@@ -204,7 +204,7 @@ fn check(known: *const Located, scanner: *const Scanner) ?Found {
 }
 
 fn normalizeInput(input: []const u8, allocator: std.mem.Allocator) []u8 {
-    var out = std.ArrayListUnmanaged(u8){};
+    var out = std.ArrayListUnmanaged(u8).empty;
     out.ensureTotalCapacity(allocator, input.len) catch unreachable;
     for (input) |c| if (c != '\r') out.append(allocator, c) catch unreachable;
     return out.toOwnedSlice(allocator) catch unreachable;
@@ -214,7 +214,7 @@ fn parse(input: []const u8, allocator: std.mem.Allocator) []Located {
     const normalized = normalizeInput(input, allocator);
     defer allocator.free(normalized);
 
-    var scanners = std.ArrayListUnmanaged(Scanner){};
+    var scanners = std.ArrayListUnmanaged(Scanner).empty;
     defer scanners.deinit(allocator);
 
     var blocks = std.mem.splitSequence(u8, normalized, "\n\n");
@@ -225,12 +225,12 @@ fn parse(input: []const u8, allocator: std.mem.Allocator) []Located {
         }
     }
 
-    var unknown = std.ArrayListUnmanaged(Scanner){};
+    var unknown = std.ArrayListUnmanaged(Scanner).empty;
     defer unknown.deinit(allocator);
     unknown.appendSlice(allocator, scanners.items) catch unreachable;
 
-    var todo = std.ArrayListUnmanaged(Located){};
-    var done = std.ArrayListUnmanaged(Located){};
+    var todo = std.ArrayListUnmanaged(Located).empty;
+    var done = std.ArrayListUnmanaged(Located).empty;
     defer todo.deinit(allocator);
     defer done.deinit(allocator);
 
@@ -239,7 +239,7 @@ fn parse(input: []const u8, allocator: std.mem.Allocator) []Located {
 
     while (todo.items.len > 0) {
         const known = todo.pop().?;
-        var next_unknown = std.ArrayListUnmanaged(Scanner){};
+        var next_unknown = std.ArrayListUnmanaged(Scanner).empty;
         while (unknown.items.len > 0) {
             const scanner = unknown.pop().?;
             if (check(&known, &scanner)) |found| {
@@ -287,10 +287,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

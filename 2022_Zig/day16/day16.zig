@@ -28,7 +28,7 @@ const ValveInfo = struct {
 };
 
 fn parseValves(input: []const u8, allocator: std.mem.Allocator) ![]ValveInfo {
-    var lines = std.ArrayListUnmanaged([]const u8){};
+    var lines = std.ArrayListUnmanaged([]const u8).empty;
     defer lines.deinit(allocator);
 
     var start: usize = 0;
@@ -44,7 +44,7 @@ fn parseValves(input: []const u8, allocator: std.mem.Allocator) ![]ValveInfo {
     }
     if (start < input.len) try lines.append(allocator, input[start..]);
 
-    var valves = std.ArrayListUnmanaged(ValveInfo){};
+    var valves = std.ArrayListUnmanaged(ValveInfo).empty;
 
     for (lines.items) |line| {
         var tokens: [32][]const u8 = undefined;
@@ -72,7 +72,7 @@ fn parseValves(input: []const u8, allocator: std.mem.Allocator) ![]ValveInfo {
 
         const name = tokens[1];
         const flow = std.fmt.parseInt(u32, tokens[2], 10) catch 0;
-        var edges = std.ArrayListUnmanaged([]const u8){};
+        var edges = std.ArrayListUnmanaged([]const u8).empty;
         var idx: usize = 3;
         while (idx < token_count) : (idx += 1) {
             try edges.append(allocator, tokens[idx]);
@@ -282,7 +282,7 @@ fn solve(input: []const u8) Result {
     explore(&parsed, &start2_3, hs2_3);
 
     var result = you + elephant;
-    var candidates = std.ArrayListUnmanaged(struct { mask: usize, score: u32 }){};
+    var candidates = std.ArrayListUnmanaged(struct { mask: usize, score: u32 }).empty;
     defer candidates.deinit(allocator);
     for (score, 0..) |s, i| {
         if (s > 0) candidates.append(allocator, .{ .mask = i, .score = s }) catch unreachable;
@@ -314,10 +314,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

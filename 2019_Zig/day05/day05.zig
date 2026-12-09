@@ -95,24 +95,14 @@ fn solve(input: []const u8) Result {
 }
 
 pub fn main() !void {
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
-    defer _ = gpa.deinit();
-    const allocator = gpa.allocator();
-
-    const file = try std.fs.cwd().openFile("input.txt", .{});
-    defer file.close();
-
-    const file_size = try file.getEndPos();
-    const buffer = try allocator.alloc(u8, file_size);
-    defer allocator.free(buffer);
-
-    _ = try file.readAll(buffer);
-
-    const start = std.time.microTimestamp();
-    const result = solve(buffer);
-    const end = std.time.microTimestamp();
+    const input = @embedFile("input.txt");
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
+    const result = solve(input);
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
+    const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
 
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});
-    std.debug.print("Time: {:.2} microseconds\n", .{@as(f64, @floatFromInt(end - start))});
+    std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});
 }

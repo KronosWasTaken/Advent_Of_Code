@@ -106,7 +106,8 @@ pub fn main() !void {
     }
     while (shared.ready.load(.acquire) < started) std.atomic.spinLoopHint();
 
-    var timer = try std.time.Timer.start();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     shared.start();
     try search(&drv, fun, 0, gpu_decades, d_best);
 
@@ -130,7 +131,7 @@ pub fn main() !void {
     while (shared.done.load(.acquire) < cpu_chunks) std.atomic.spinLoopHint();
     p[0] = @min(p[0], shared.best[0].load(.monotonic));
     p[1] = @min(p[1], shared.best[1].load(.monotonic));
-    const us = @as(f64, @floatFromInt(timer.read())) / 1000.0;
+    const us = @as(f64, @floatFromInt(_timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds)) / 1000.0;
 
     std.debug.print("Part 1: {}\nPart 2: {}\n", .{ p[0], p[1] });
     std.debug.print("Time: {d:.2} microseconds\n", .{us});

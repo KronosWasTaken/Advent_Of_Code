@@ -38,7 +38,7 @@ pub fn solve(input: []const u8) Result {
 
 fn parseTiles(input: []const u8) []Tile {
     const allocator = std.heap.c_allocator;
-    var list = std.ArrayListUnmanaged(Tile){};
+    var list = std.ArrayListUnmanaged(Tile).empty;
     var i: usize = 0;
     while (i < input.len) {
         while (i < input.len and input[i] < '0') : (i += 1) {}
@@ -80,7 +80,7 @@ fn diff(a: u64, b: u64) u64 {
 
 fn part2(tiles_input: []const Tile) u64 {
     const allocator = std.heap.c_allocator;
-    var tiles = std.ArrayListUnmanaged(Tile){};
+    var tiles = std.ArrayListUnmanaged(Tile).empty;
     defer tiles.deinit(allocator);
     tiles.appendSlice(allocator, tiles_input) catch unreachable;
 
@@ -91,11 +91,11 @@ fn part2(tiles_input: []const Tile) u64 {
     }.lessThan);
 
     var largest_area: u64 = 0;
-    var candidates = std.ArrayListUnmanaged(Candidate){};
+    var candidates = std.ArrayListUnmanaged(Candidate).empty;
     defer candidates.deinit(allocator);
-    var descending_edges = std.ArrayListUnmanaged(u64){};
+    var descending_edges = std.ArrayListUnmanaged(u64).empty;
     defer descending_edges.deinit(allocator);
-    var intervals = std.ArrayListUnmanaged(Interval){};
+    var intervals = std.ArrayListUnmanaged(Interval).empty;
     defer intervals.deinit(allocator);
 
     var idx: usize = 0;
@@ -166,10 +166,10 @@ fn findInterval(intervals: []const Interval, x: u64) ?Interval {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

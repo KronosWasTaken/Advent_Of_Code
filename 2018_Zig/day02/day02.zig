@@ -3,7 +3,7 @@ const std = @import("std");
 const Result = struct { p1: u32, p2: []const u8 };
 
 fn solve(input: []const u8, allocator: std.mem.Allocator) Result {
-    var ids = std.ArrayList([]const u8){};
+    var ids = std.ArrayList([]const u8).empty;
     defer ids.deinit(allocator);
     
     var lines = std.mem.tokenizeScalar(u8, input, '\n');
@@ -16,7 +16,7 @@ fn solve(input: []const u8, allocator: std.mem.Allocator) Result {
     var threes: u32 = 0;
     
     for (ids.items) |id| {
-        var freq = [_]u8{0} ** 26;
+        var freq: [26]u8 = @splat(0);
         for (id) |c| {
             freq[c - 'a'] += 1;
         }
@@ -78,11 +78,11 @@ pub fn main() !void {
     defer arena.deinit();
     const allocator = arena.allocator();
     
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input, allocator);
     
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     
     std.debug.print("Part 1: {}\n", .{result.p1});

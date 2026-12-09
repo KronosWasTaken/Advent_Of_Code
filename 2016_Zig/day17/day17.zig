@@ -39,7 +39,8 @@ pub fn main() !void {
     const raw = @embedFile("input.txt");
     const passcode = std.mem.trim(u8, raw, " \r\n\t.");
 
-    var timer = try std.time.Timer.start();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
 
     // Part 1: BFS for shortest path (zero heap allocations)
     var node_parent: [2048]u16 = undefined;
@@ -119,7 +120,7 @@ pub fn main() !void {
     dfsLongest(&p2_buf, passcode.len, 0, 0, &max_path_len);
     const p2 = max_path_len - @as(u32, @intCast(passcode.len));
 
-    const elapsed_us = @as(f64, @floatFromInt(timer.read())) / 1000.0;
+    const elapsed_us = @as(f64, @floatFromInt(_timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds)) / 1000.0;
     std.debug.print("Part 1: {s} | Part 2: {}\n", .{ p1_buf[0..p1_len], p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});
 }

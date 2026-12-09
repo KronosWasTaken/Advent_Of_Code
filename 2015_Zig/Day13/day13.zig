@@ -2,9 +2,9 @@ const std = @import("std");
 
 inline fn solve(input: []const u8) struct { p1: i16, p2: i16 } {
     @setRuntimeSafety(false);
-    var map = [_]u8{0xFF} ** 26;
+    var map: [26]u8 = @splat(0xFF);
     var cnt: u8 = 0;
-    var hap: [8][8]i16 = [_][8]i16{[_]i16{0} ** 8} ** 8;
+    var hap: [8][8]i16 = @splat(@splat(0));
 
     var i: usize = 0;
     while (i < input.len) {
@@ -56,7 +56,7 @@ inline fn solve(input: []const u8) struct { p1: i16, p2: i16 } {
     const lane_bits = @Vector(8, u8){ 1, 2, 4, 8, 16, 32, 64, 128 };
     var into: [8]V8 = undefined; // into[k][m] = happiness of edge m-k
     for (0..8) |k| {
-        for (0..8) |m| into[k][m] = hap[m][k];
+        inline for (0..8) |m| into[k][m] = hap[m][k];
     }
     var free: [256]V8 = undefined;
     var fixed: [256]V8 = undefined;
@@ -92,10 +92,10 @@ inline fn solve(input: []const u8) struct { p1: i16, p2: i16 } {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(_io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {} | Part 2: {}\n", .{ result.p1, result.p2 });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});

@@ -26,7 +26,7 @@ const KEY1: u32 = 0x62717670; // "pvqb"
 // M[3] for the last three digits 000..999: the digits, then the 0x80 pad. Padded so the last
 // interleaved group can read past 999; those lanes are ignored.
 const word3 = blk: {
-    var t: [1000 + il * lanes]u32 align(32) = [_]u32{0} ** (1000 + il * lanes);
+    var t: [1000 + il * lanes]u32 align(32) = @splat(0);
     for (0..1000) |v| t[v] = ('0' + v / 100) | (('0' + v / 10 % 10) << 8) | (('0' + v % 10) << 16) | 0x80000000;
     break :blk t;
 };
@@ -124,11 +124,13 @@ fn chunk(s: *Shared, c0: u32) void {
             const h = b[j] +% @as(Vec, @splat(IV[0]));
             const hit = (h & @as(Vec, @splat(0x00F0FFFF))) == @as(Vec, @splat(0));
             if (@reduce(.Or, hit)) {
+                const hit_arr: [lanes]bool = hit;
+                const h_arr: [lanes]u32 = h;
                 for (0..lanes) |l| {
                     const k = off + @as(u32, @intCast(j * lanes + l));
-                    if (k >= 1000 or !hit[l]) continue;
+                    if (k >= 1000 or !hit_arr[l]) continue;
                     _ = s.best[0].fetchMin(c0 + k, .monotonic);
-                    if (h[l] & 0x00FFFFFF == 0) _ = s.best[1].fetchMin(c0 + k, .monotonic);
+                    if (h_arr[l] & 0x00FFFFFF == 0) _ = s.best[1].fetchMin(c0 + k, .monotonic);
                 }
             }
         }

@@ -1,8 +1,8 @@
 const std = @import("std");
 inline fn solve(input: []const u8) struct { min: u32, max: u32 } {
     @setRuntimeSafety(false);
-    var dist: [8][8]u16 = [_][8]u16{[_]u16{0} ** 8} ** 8;
-    var city_tags = [_]u16{0} ** 8;
+    var dist: [8][8]u16 = @splat(@splat(0));
+    var city_tags: [8]u16 = @splat(0);
     var city_count: u8 = 0;
 
     var i: usize = 0;
@@ -53,7 +53,7 @@ inline fn solve(input: []const u8) struct { min: u32, max: u32 } {
     const lane_bits = @Vector(8, u8){ 1, 2, 4, 8, 16, 32, 64, 128 };
     var into: [8]V8 = undefined; // into[k][m] = distance m-k
     for (0..8) |k| {
-        for (0..8) |m| into[k][m] = @intCast(dist[m][k]);
+        inline for (0..8) |m| into[k][m] = @intCast(dist[m][k]);
     }
     var short: [256]V8 = undefined;
     var long: [256]V8 = undefined;
@@ -81,10 +81,10 @@ inline fn solve(input: []const u8) struct { min: u32, max: u32 } {
 }
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(_io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\nPart 2: {}\n", .{ result.min, result.max });
     std.debug.print("Time: {d:.2} microseconds\n", .{elapsed_us});

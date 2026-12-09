@@ -26,12 +26,12 @@ fn lastSpace(line: []const u8) usize {
 }
 
 fn parse(input: []const u8, allocator: std.mem.Allocator) []Constraint {
-    var lines = std.ArrayListUnmanaged([]const u8){};
+    var lines = std.ArrayListUnmanaged([]const u8).empty;
     defer lines.deinit(allocator);
 
     var it = std.mem.splitScalar(u8, input, '\n');
     while (it.next()) |raw| {
-        const line = std.mem.trimRight(u8, raw, "\r");
+        const line = std.mem.trimEnd(u8, raw, "\r");
         if (line.len > 0) lines.append(allocator, line) catch unreachable;
     }
 
@@ -50,9 +50,9 @@ fn parse(input: []const u8, allocator: std.mem.Allocator) []Constraint {
         }
     }
 
-    var stack = std.ArrayListUnmanaged(Constraint){};
+    var stack = std.ArrayListUnmanaged(Constraint).empty;
     defer stack.deinit(allocator);
-    var constraints = std.ArrayListUnmanaged(Constraint){};
+    var constraints = std.ArrayListUnmanaged(Constraint).empty;
     defer constraints.deinit(allocator);
 
     i = 0;
@@ -99,10 +99,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {s}\n", .{result.p1});
     std.debug.print("Part 2: {s}\n", .{result.p2});

@@ -3,7 +3,7 @@ const std = @import("std");
 const Result = struct { p1: usize, p2: usize };
 
 pub fn solve(input: []const u8) Result {
-    var numbers = std.ArrayListUnmanaged([6]usize){};
+    var numbers = std.ArrayListUnmanaged([6]usize).empty;
     defer numbers.deinit(std.heap.page_allocator);
     var it = std.mem.tokenizeAny(u8, input, "\r\n,~");
     var buf: [6]usize = undefined;
@@ -26,15 +26,15 @@ pub fn solve(input: []const u8) Result {
         }
     }.lessThan);
 
-    var heights: [100]usize = [_]usize{0} ** 100;
-    var indices: [100]usize = [_]usize{std.math.maxInt(usize)} ** 100;
+    var heights: [100]usize = @splat(0);
+    var indices: [100]usize = @splat(std.math.maxInt(usize));
     const heights_slice = heights[0..];
     const indices_slice = indices[0..];
-    var safe = std.ArrayListUnmanaged(bool){};
+    var safe = std.ArrayListUnmanaged(bool).empty;
     safe.resize(std.heap.page_allocator, bricks.len) catch return .{ .p1 = 0, .p2 = 0 };
     @memset(safe.items, true);
 
-    var dominator = std.ArrayListUnmanaged(struct { parent: usize, depth: usize }){};
+    var dominator = std.ArrayListUnmanaged(struct { parent: usize, depth: usize }).empty;
     dominator.ensureTotalCapacity(std.heap.page_allocator, bricks.len) catch return .{ .p1 = 0, .p2 = 0 };
 
     var i: usize = 0;
@@ -128,10 +128,10 @@ pub fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

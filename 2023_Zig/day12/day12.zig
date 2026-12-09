@@ -26,7 +26,7 @@ fn solveFor(input: []const u8, repeat: u8) u64 {
         }
         const line_start = idx;
         while (idx < input.len and input[idx] != '\n') : (idx += 1) {}
-        const line = std.mem.trimRight(u8, input[line_start..idx], "\r");
+        const line = std.mem.trimEnd(u8, input[line_start..idx], "\r");
         if (line.len == 0) continue;
         const space = std.mem.indexOfScalar(u8, line, ' ') orelse continue;
         const pattern = line[0..space];
@@ -159,10 +159,10 @@ pub fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

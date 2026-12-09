@@ -90,7 +90,7 @@ fn gcd(a: usize, b: usize) usize {
 }
 
 fn parseGrid(input: []const u8, allocator: std.mem.Allocator) !Grid {
-    var lines = std.ArrayListUnmanaged([]const u8){};
+    var lines = std.ArrayListUnmanaged([]const u8).empty;
     defer lines.deinit(allocator);
 
     var start: usize = 0;
@@ -142,7 +142,7 @@ fn parseGrid(input: []const u8, allocator: std.mem.Allocator) !Grid {
 }
 
 fn parseMoves(input: []const u8, allocator: std.mem.Allocator) ![]Move {
-    var moves = std.ArrayListUnmanaged(Move){};
+    var moves = std.ArrayListUnmanaged(Move).empty;
     var num: u32 = 0;
     var in_num = false;
     for (input) |b| {
@@ -233,7 +233,7 @@ fn part1(input: *const Input) i32 {
 fn part2(input: *const Input, allocator: std.mem.Allocator) i32 {
     const grid = &input.grid;
     const block = grid.block;
-    var queue = std.ArrayListUnmanaged(Face){};
+    var queue = std.ArrayListUnmanaged(Face).empty;
     defer queue.deinit(allocator);
 
     const start = Face{ .corner = Point{ .x = grid.start - @mod(grid.start, block), .y = 0 }, .i = .{ .x = 1, .y = 0, .z = 0 }, .j = .{ .x = 0, .y = 1, .z = 0 }, .k = .{ .x = 0, .y = 0, .z = 1 } };
@@ -329,10 +329,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

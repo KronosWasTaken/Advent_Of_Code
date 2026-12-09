@@ -51,15 +51,15 @@ fn part1(robots: []const Robot) i64 {
 }
 
 fn part2(robots: []const Robot, allocator: std.mem.Allocator) !usize {
-    var rows: std.ArrayListUnmanaged(usize) = .{};
+    var rows: std.ArrayListUnmanaged(usize) = .empty;
     defer rows.deinit(allocator);
-    var columns: std.ArrayListUnmanaged(usize) = .{};
+    var columns: std.ArrayListUnmanaged(usize) = .empty;
     defer columns.deinit(allocator);
 
     var time: usize = 0;
     while (time < 103) : (time += 1) {
-        var xs = [_]u16{0} ** 101;
-        var ys = [_]u16{0} ** 103;
+        var xs: [101]u16 = @splat(0);
+        var ys: [103]u16 = @splat(0);
 
         for (robots) |robot| {
             const x = (robot.x + time * robot.dx) % 101;
@@ -111,7 +111,7 @@ fn part2(robots: []const Robot, allocator: std.mem.Allocator) !usize {
 }
 
 fn solve(input: []const u8, allocator: std.mem.Allocator) !Result {
-    var robots: std.ArrayListUnmanaged(Robot) = .{};
+    var robots: std.ArrayListUnmanaged(Robot) = .empty;
     defer robots.deinit(allocator);
 
     var idx: usize = 0;
@@ -135,10 +135,10 @@ fn solve(input: []const u8, allocator: std.mem.Allocator) !Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = try solve(input, std.heap.page_allocator);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});

@@ -33,7 +33,7 @@ fn knotHash(lengths: []const usize, rounds: usize) [256]u8 {
 }
 fn solve(input: []const u8) Result {
     const gpa = std.heap.page_allocator;
-    var lengths1: std.ArrayList(usize) = .{};
+    var lengths1: std.ArrayList(usize) = .empty;
     defer lengths1.deinit(gpa);
     var tokens = std.mem.tokenizeScalar(u8, input, ',');
     while (tokens.next()) |token| {
@@ -42,7 +42,7 @@ fn solve(input: []const u8) Result {
     }
     const knot1 = knotHash(lengths1.items, 1);
     const p1 = @as(u32, knot1[0]) * @as(u32, knot1[1]);
-    var lengths2: std.ArrayList(usize) = .{};
+    var lengths2: std.ArrayList(usize) = .empty;
     defer lengths2.deinit(gpa);
     const trimmed = std.mem.trim(u8, input, &std.ascii.whitespace);
     for (trimmed) |b| {
@@ -63,9 +63,10 @@ fn solve(input: []const u8) Result {
 }
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
+    const _io = std.Io.Threaded.global_single_threaded.io();
+    const _timer_start = std.Io.Clock.awake.now(_io);
     const result = solve(input);
-    const elapsed_ns = timer.read();
+    const elapsed_ns = _timer_start.durationTo(std.Io.Clock.awake.now(_io)).nanoseconds;
     const avg_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {s}\n", .{result.p2});

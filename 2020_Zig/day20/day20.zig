@@ -58,7 +58,7 @@ fn reverseBits10(v: u16) u16 {
 }
 
 fn parseTiles(input: []const u8, tiles: *std.ArrayListUnmanaged(Tile), allocator: std.mem.Allocator) !void {
-    var clean = std.ArrayListUnmanaged(u8){};
+    var clean = std.ArrayListUnmanaged(u8).empty;
     defer clean.deinit(allocator);
     for (input) |ch| {
         if (ch != '\r') try clean.append(allocator, ch);
@@ -137,11 +137,11 @@ fn findCornerEdge(tiles: []const Tile, frequency: *[1024]u8) u16 {
 }
 
 fn solve(input: []const u8) Result {
-    var tiles = std.ArrayListUnmanaged(Tile){};
+    var tiles = std.ArrayListUnmanaged(Tile).empty;
     defer tiles.deinit(std.heap.page_allocator);
     parseTiles(input, &tiles, std.heap.page_allocator) catch unreachable;
 
-    var frequency: [1024]u8 = [_]u8{0} ** 1024;
+    var frequency: [1024]u8 = @splat(0);
     for (tiles.items) |tile| {
         for (tile.top) |edge| {
             frequency[edge] += 1;
@@ -154,8 +154,8 @@ fn solve(input: []const u8) Result {
         if (total == 6) part1 *= tile.id;
     }
 
-    var edge_to_tile: [1024][2]u16 = [_][2]u16{.{ 0, 0 }} ** 1024;
-    var edge_counts: [1024]u8 = [_]u8{0} ** 1024;
+    var edge_to_tile: [1024][2]u16 = @splat(.{ 0, 0 });
+    var edge_counts: [1024]u8 = @splat(0);
     const placed = std.heap.page_allocator.alloc(bool, tiles.items.len) catch unreachable;
     defer std.heap.page_allocator.free(placed);
     @memset(placed, false);
@@ -183,7 +183,7 @@ fn solve(input: []const u8) Result {
     const corner_edge = findCornerEdge(tiles.items, &edge_counts);
     var next_top: u16 = corner_edge;
 
-    var image: [96]u128 = [_]u128{0} ** 96;
+    var image: [96]u128 = @splat(0);
     var index: usize = 0;
 
     while (edge_counts[next_top] == 2) {
@@ -271,10 +271,10 @@ fn solve(input: []const u8) Result {
 
 pub fn main() !void {
     const input = @embedFile("input.txt");
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const start = std.Io.Clock.awake.now(io);
     const result = solve(input);
-    const elapsed_ns = timer.read() - start;
+    const elapsed_ns = start.durationTo(std.Io.Clock.awake.now(io)).nanoseconds;
     const elapsed_us = @as(f64, @floatFromInt(elapsed_ns)) / 1000.0;
     std.debug.print("Part 1: {}\n", .{result.p1});
     std.debug.print("Part 2: {}\n", .{result.p2});
