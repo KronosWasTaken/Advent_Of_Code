@@ -40,8 +40,8 @@ The following table summarizes total execution times for all 25 days of each yea
 | 2023 | 10.47 ms | [2023_Zig/benchmark.md](2023_Zig/benchmark.md) |
 | 2024 | 8.73 ms | [2024_Zig/benchmark.md](2024_Zig/benchmark.md) |
 | 2025 | 2.78 ms | [2025_Zig/benchmark.md](2025_Zig/benchmark.md) |
-| 2026 | 0.23 ms | [2026_Zig/benchmark.md](2026_Zig/benchmark.md) |
-| **Total** | **782.48 ms (0.78 s)** | |
+| 2026 | 1.13 ms | [2026_Zig/benchmark.md](2026_Zig/benchmark.md) |
+| **Total** | **783.61 ms (0.78 s)** | |
 
 ---
 
